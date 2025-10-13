@@ -1,1 +1,1 @@
-Sunka ne zna mobilne
+
