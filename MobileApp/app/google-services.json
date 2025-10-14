@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "133039723991",
+    "project_id": "heroquest-24",
+    "storage_bucket": "heroquest-24.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:133039723991:android:cd29e0a477bfecc6dbe792",
+        "android_client_info": {
+          "package_name": "rs.ac.uns.ftn.mobileapp"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyApOHMki-52puYdzj6K8cAxZLbFiBf2ZQY"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
