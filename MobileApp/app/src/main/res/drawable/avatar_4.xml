@@ -1,9 +1,74 @@
 <?xml version="1.0" encoding="utf-8"?>
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Background circle -->
     <item>
         <shape android:shape="oval">
             <solid android:color="#A8E6CF"/>
             <size android:width="80dp" android:height="80dp"/>
         </shape>
+    </item>
+
+    <!-- Frog face -->
+    <item
+        android:width="80dp"
+        android:height="80dp">
+        <vector
+            android:width="80dp"
+            android:height="80dp"
+            android:viewportWidth="100"
+            android:viewportHeight="100">
+
+            <!-- Head -->
+            <path
+                android:fillColor="#2D5016"
+                android:pathData="M50,40 m-24,0 a24,20 0 1,0 48,0 a24,20 0 1,0 -48,0"/>
+
+            <!-- Left eye bulge -->
+            <path
+                android:fillColor="#7FBF3F"
+                android:pathData="M35,32 m-10,0 a10,10 0 1,0 20,0 a10,10 0 1,0 -20,0"/>
+
+            <!-- Right eye bulge -->
+            <path
+                android:fillColor="#7FBF3F"
+                android:pathData="M65,32 m-10,0 a10,10 0 1,0 20,0 a10,10 0 1,0 -20,0"/>
+
+            <!-- Left eye -->
+            <path
+                android:fillColor="#FFFFFF"
+                android:pathData="M35,32 m-6,0 a6,6 0 1,0 12,0 a6,6 0 1,0 -12,0"/>
+            <path
+                android:fillColor="#333333"
+                android:pathData="M35,33 m-4,0 a4,4 0 1,0 8,0 a4,4 0 1,0 -8,0"/>
+            <path
+                android:fillColor="#FFFFFF"
+                android:pathData="M37,31 m-1.5,0 a1.5,1.5 0 1,0 3,0 a1.5,1.5 0 1,0 -3,0"/>
+
+            <!-- Right eye -->
+            <path
+                android:fillColor="#FFFFFF"
+                android:pathData="M65,32 m-6,0 a6,6 0 1,0 12,0 a6,6 0 1,0 -12,0"/>
+            <path
+                android:fillColor="#333333"
+                android:pathData="M65,33 m-4,0 a4,4 0 1,0 8,0 a4,4 0 1,0 -8,0"/>
+            <path
+                android:fillColor="#FFFFFF"
+                android:pathData="M67,31 m-1.5,0 a1.5,1.5 0 1,0 3,0 a1.5,1.5 0 1,0 -3,0"/>
+
+            <!-- Mouth -->
+            <path
+                android:fillColor="@android:color/transparent"
+                android:strokeColor="#1A2F0A"
+                android:strokeWidth="2"
+                android:pathData="M40,44 Q50,50 60,44"/>
+
+            <!-- Nostrils -->
+            <path
+                android:fillColor="#1A2F0A"
+                android:pathData="M46,40 m-1.5,0 a1.5,1.5 0 1,0 3,0 a1.5,1.5 0 1,0 -3,0"/>
+            <path
+                android:fillColor="#1A2F0A"
+                android:pathData="M54,40 m-1.5,0 a1.5,1.5 0 1,0 3,0 a1.5,1.5 0 1,0 -3,0"/>
+        </vector>
     </item>
 </layer-list>

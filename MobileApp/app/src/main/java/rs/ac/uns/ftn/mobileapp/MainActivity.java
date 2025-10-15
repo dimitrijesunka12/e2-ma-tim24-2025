@@ -11,9 +11,11 @@ import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 
 import rs.ac.uns.ftn.mobileapp.activities.CategoryManagementActivity;
+import rs.ac.uns.ftn.mobileapp.activities.RegistrationActivity;
 
 public class MainActivity extends AppCompatActivity {
 
+    private Button btnRegister;
     private Button btnManageCategories;
 
     @Override
@@ -27,8 +29,15 @@ public class MainActivity extends AppCompatActivity {
             return insets;
         });
 
-        // Initialize button
+        // Initialize buttons
+        btnRegister = findViewById(R.id.btn_register);
         btnManageCategories = findViewById(R.id.btn_manage_categories);
+
+        // Set click listener to launch RegistrationActivity
+        btnRegister.setOnClickListener(v -> {
+            Intent intent = new Intent(MainActivity.this, RegistrationActivity.class);
+            startActivity(intent);
+        });
 
         // Set click listener to launch CategoryManagementActivity
         btnManageCategories.setOnClickListener(v -> {

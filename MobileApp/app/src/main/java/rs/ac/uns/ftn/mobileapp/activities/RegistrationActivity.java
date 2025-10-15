@@ -173,11 +173,21 @@ public class RegistrationActivity extends AppCompatActivity {
                         String errorMessage = "Registracija neuspešna";
                         if (task.getException() != null) {
                             String exceptionMessage = task.getException().getMessage();
+                            android.util.Log.e("RegistrationActivity", "Firebase error: " + exceptionMessage);
+
                             if (exceptionMessage != null) {
                                 if (exceptionMessage.contains("email address is already in use")) {
                                     errorMessage = "Email adresa je već registrovana";
                                 } else if (exceptionMessage.contains("password")) {
                                     errorMessage = "Lozinka mora imati najmanje 6 karaktera";
+                                } else if (exceptionMessage.contains("CONFIGURATION_NOT_FOUND")) {
+                                    errorMessage = "Firebase nije pravilno konfigurisan. Moraš omogućiti Email/Password autentifikaciju u Firebase Console:\n\n" +
+                                            "1. Idi na Firebase Console (console.firebase.google.com)\n" +
+                                            "2. Otvori projekat 'heroquest-24'\n" +
+                                            "3. Authentication → Sign-in method\n" +
+                                            "4. Omogući Email/Password provider";
+                                } else {
+                                    errorMessage = "Greška: " + exceptionMessage;
                                 }
                             }
                         }
