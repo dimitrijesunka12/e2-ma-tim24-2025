@@ -1,11 +1,15 @@
 package rs.ac.uns.ftn.mobileapp.models;
 
+import java.util.Date;
+
 public class User {
     private Long id;
     private String firebaseUid;
     private String email;
     private String username;
     private int avatarId; // 0-4 representing avatar index
+    private boolean emailVerified;
+    private Long registrationTimestamp;
 
     public User() {
     }
@@ -16,6 +20,8 @@ public class User {
         this.email = email;
         this.username = username;
         this.avatarId = avatarId;
+        this.emailVerified = false;
+        this.registrationTimestamp = System.currentTimeMillis();
     }
 
     public User(String firebaseUid, String email, String username, int avatarId) {
@@ -23,6 +29,8 @@ public class User {
         this.email = email;
         this.username = username;
         this.avatarId = avatarId;
+        this.emailVerified = false;
+        this.registrationTimestamp = System.currentTimeMillis();
     }
 
     public Long getId() {
@@ -63,5 +71,31 @@ public class User {
 
     public void setAvatarId(int avatarId) {
         this.avatarId = avatarId;
+    }
+
+    public boolean isEmailVerified() {
+        return emailVerified;
+    }
+
+    public void setEmailVerified(boolean emailVerified) {
+        this.emailVerified = emailVerified;
+    }
+
+    public Long getRegistrationTimestamp() {
+        return registrationTimestamp;
+    }
+
+    public void setRegistrationTimestamp(Long registrationTimestamp) {
+        this.registrationTimestamp = registrationTimestamp;
+    }
+
+    public boolean isRegistrationExpired() {
+        if (registrationTimestamp == null) {
+            return false;
+        }
+        long currentTime = System.currentTimeMillis();
+        long timeDifference = currentTime - registrationTimestamp;
+        long twentyFourHoursInMillis = 24 * 60 * 60 * 1000;
+        return timeDifference > twentyFourHoursInMillis;
     }
 }

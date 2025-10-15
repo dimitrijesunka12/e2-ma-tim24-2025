@@ -1,0 +1,289 @@
+package rs.ac.uns.ftn.mobileapp.activities;
+
+import android.content.Intent;
+import android.content.SharedPreferences;
+import android.os.Bundle;
+import android.text.TextUtils;
+import android.util.Patterns;
+import android.view.View;
+import android.widget.ProgressBar;
+import android.widget.TextView;
+import android.widget.Toast;
+
+import androidx.appcompat.app.AlertDialog;
+import androidx.appcompat.app.AppCompatActivity;
+
+import com.google.android.material.button.MaterialButton;
+import com.google.android.material.textfield.TextInputEditText;
+import com.google.android.material.textfield.TextInputLayout;
+import com.google.firebase.auth.FirebaseAuth;
+import com.google.firebase.auth.FirebaseUser;
+
+import rs.ac.uns.ftn.mobileapp.MainActivity;
+import rs.ac.uns.ftn.mobileapp.R;
+import rs.ac.uns.ftn.mobileapp.repositories.FirestoreUserRepository;
+
+public class LoginActivity extends AppCompatActivity {
+
+    private TextInputEditText emailEditText, passwordEditText;
+    private TextInputLayout emailInputLayout, passwordInputLayout;
+    private MaterialButton loginButton;
+    private TextView registerTextView, resendVerificationTextView;
+    private ProgressBar progressBar;
+
+    private FirebaseAuth firebaseAuth;
+    private FirestoreUserRepository firestoreUserRepository;
+
+    private static final String PREFS_NAME = "UserPrefs";
+    private static final String KEY_IS_LOGGED_IN = "isLoggedIn";
+    private static final String KEY_USER_UID = "userUid";
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+
+        // Check if user is already logged in
+        if (isUserLoggedIn()) {
+            navigateToMain();
+            return;
+        }
+
+        setContentView(R.layout.activity_login);
+
+        initializeViews();
+        firebaseAuth = FirebaseAuth.getInstance();
+        firestoreUserRepository = new FirestoreUserRepository();
+
+        setupClickListeners();
+    }
+
+    private void initializeViews() {
+        emailEditText = findViewById(R.id.emailEditText);
+        passwordEditText = findViewById(R.id.passwordEditText);
+        emailInputLayout = findViewById(R.id.emailInputLayout);
+        passwordInputLayout = findViewById(R.id.passwordInputLayout);
+        loginButton = findViewById(R.id.loginButton);
+        registerTextView = findViewById(R.id.registerTextView);
+        resendVerificationTextView = findViewById(R.id.resendVerificationTextView);
+        progressBar = findViewById(R.id.progressBar);
+    }
+
+    private void setupClickListeners() {
+        loginButton.setOnClickListener(v -> loginUser());
+
+        registerTextView.setOnClickListener(v -> {
+            Intent intent = new Intent(LoginActivity.this, RegistrationActivity.class);
+            startActivity(intent);
+        });
+
+        resendVerificationTextView.setOnClickListener(v -> resendVerificationEmail());
+    }
+
+    private void loginUser() {
+        // Clear previous errors
+        emailInputLayout.setError(null);
+        passwordInputLayout.setError(null);
+
+        String email = emailEditText.getText().toString().trim();
+        String password = passwordEditText.getText().toString();
+
+        // Validate inputs
+        if (!validateInputs(email, password)) {
+            return;
+        }
+
+        setLoading(true);
+
+        firebaseAuth.signInWithEmailAndPassword(email, password)
+                .addOnCompleteListener(this, task -> {
+                    if (task.isSuccessful()) {
+                        FirebaseUser firebaseUser = firebaseAuth.getCurrentUser();
+                        if (firebaseUser != null) {
+                            // Check if email is verified
+                            if (firebaseUser.isEmailVerified()) {
+                                // Check if account is expired (24h check)
+                                checkAccountExpiration(firebaseUser);
+                            } else {
+                                // Email not verified
+                                setLoading(false);
+                                showEmailNotVerifiedDialog(firebaseUser);
+                            }
+                        }
+                    } else {
+                        setLoading(false);
+                        String errorMessage = "Prijava neuspešna";
+                        if (task.getException() != null) {
+                            String exceptionMessage = task.getException().getMessage();
+                            if (exceptionMessage != null) {
+                                if (exceptionMessage.contains("no user record") ||
+                                    exceptionMessage.contains("INVALID_LOGIN_CREDENTIALS")) {
+                                    errorMessage = "Pogrešan email ili lozinka";
+                                } else if (exceptionMessage.contains("password is invalid")) {
+                                    errorMessage = "Pogrešna lozinka";
+                                } else {
+                                    errorMessage = "Greška: " + exceptionMessage;
+                                }
+                            }
+                        }
+                        Toast.makeText(LoginActivity.this,
+                                errorMessage,
+                                Toast.LENGTH_LONG).show();
+                    }
+                });
+    }
+
+    private void checkAccountExpiration(FirebaseUser firebaseUser) {
+        firestoreUserRepository.getUserByFirebaseUid(firebaseUser.getUid(),
+            new FirestoreUserRepository.OnUserFetchedListener() {
+                @Override
+                public void onSuccess(rs.ac.uns.ftn.mobileapp.models.User user) {
+                    if (user.isRegistrationExpired() && !user.isEmailVerified()) {
+                        // Account expired and not verified - delete it
+                        setLoading(false);
+                        showAccountExpiredDialog(firebaseUser);
+                    } else {
+                        // Update verification status in Firestore
+                        firestoreUserRepository.updateEmailVerificationStatus(
+                            firebaseUser.getUid(),
+                            true
+                        );
+
+                        // Login successful
+                        saveLoginState(firebaseUser.getUid());
+                        setLoading(false);
+                        navigateToMain();
+                    }
+                }
+
+                @Override
+                public void onFailure(Exception e) {
+                    setLoading(false);
+                    Toast.makeText(LoginActivity.this,
+                            "Greška pri učitavanju korisničkih podataka",
+                            Toast.LENGTH_SHORT).show();
+                }
+            });
+    }
+
+    private void showEmailNotVerifiedDialog(FirebaseUser firebaseUser) {
+        new AlertDialog.Builder(this)
+                .setTitle("Email nije verifikovan")
+                .setMessage("Moraš verifikovati svoj email pre prijavljivanja.\n\n" +
+                        "Proveri svoj inbox za verifikacioni link.")
+                .setPositiveButton("U redu", null)
+                .setNegativeButton("Ponovo pošalji email", (dialog, which) -> {
+                    resendVerificationEmailForUser(firebaseUser);
+                })
+                .show();
+
+        // Show resend button
+        resendVerificationTextView.setVisibility(View.VISIBLE);
+        firebaseAuth.signOut();
+    }
+
+    private void showAccountExpiredDialog(FirebaseUser firebaseUser) {
+        new AlertDialog.Builder(this)
+                .setTitle("Nalog istekao")
+                .setMessage("Tvoj nalog nije verifikovan u roku od 24h i automatski je obrisan.\n\n" +
+                        "Moraćeš ponovo da se registruješ.")
+                .setPositiveButton("U redu", (dialog, which) -> {
+                    // Delete from Firestore and Firebase Auth
+                    firestoreUserRepository.deleteUser(firebaseUser.getUid());
+                    firebaseUser.delete();
+                    firebaseAuth.signOut();
+                })
+                .setCancelable(false)
+                .show();
+    }
+
+    private void resendVerificationEmail() {
+        FirebaseUser user = firebaseAuth.getCurrentUser();
+        if (user != null) {
+            resendVerificationEmailForUser(user);
+        } else {
+            Toast.makeText(this,
+                "Prvo se prijavi da bi poslao verifikacioni email",
+                Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    private void resendVerificationEmailForUser(FirebaseUser user) {
+        user.sendEmailVerification()
+                .addOnCompleteListener(task -> {
+                    if (task.isSuccessful()) {
+                        Toast.makeText(LoginActivity.this,
+                                "Verifikacioni email poslat na: " + user.getEmail(),
+                                Toast.LENGTH_LONG).show();
+                    } else {
+                        Toast.makeText(LoginActivity.this,
+                                "Greška pri slanju email-a",
+                                Toast.LENGTH_SHORT).show();
+                    }
+                });
+    }
+
+    private boolean validateInputs(String email, String password) {
+        boolean isValid = true;
+
+        if (TextUtils.isEmpty(email)) {
+            emailInputLayout.setError("Email je obavezan");
+            isValid = false;
+        } else if (!Patterns.EMAIL_ADDRESS.matcher(email).matches()) {
+            emailInputLayout.setError("Unesite validnu email adresu");
+            isValid = false;
+        }
+
+        if (TextUtils.isEmpty(password)) {
+            passwordInputLayout.setError("Lozinka je obavezna");
+            isValid = false;
+        }
+
+        return isValid;
+    }
+
+    private void setLoading(boolean isLoading) {
+        if (isLoading) {
+            progressBar.setVisibility(View.VISIBLE);
+            loginButton.setEnabled(false);
+            emailEditText.setEnabled(false);
+            passwordEditText.setEnabled(false);
+        } else {
+            progressBar.setVisibility(View.GONE);
+            loginButton.setEnabled(true);
+            emailEditText.setEnabled(true);
+            passwordEditText.setEnabled(true);
+        }
+    }
+
+    private boolean isUserLoggedIn() {
+        SharedPreferences prefs = getSharedPreferences(PREFS_NAME, MODE_PRIVATE);
+        boolean isLoggedIn = prefs.getBoolean(KEY_IS_LOGGED_IN, false);
+
+        // Also check Firebase Auth state
+        FirebaseUser currentUser = FirebaseAuth.getInstance().getCurrentUser();
+
+        return isLoggedIn && currentUser != null && currentUser.isEmailVerified();
+    }
+
+    private void saveLoginState(String uid) {
+        SharedPreferences prefs = getSharedPreferences(PREFS_NAME, MODE_PRIVATE);
+        SharedPreferences.Editor editor = prefs.edit();
+        editor.putBoolean(KEY_IS_LOGGED_IN, true);
+        editor.putString(KEY_USER_UID, uid);
+        editor.apply();
+    }
+
+    public static void clearLoginState(android.content.Context context) {
+        SharedPreferences prefs = context.getSharedPreferences(PREFS_NAME, MODE_PRIVATE);
+        SharedPreferences.Editor editor = prefs.edit();
+        editor.clear();
+        editor.apply();
+    }
+
+    private void navigateToMain() {
+        Intent intent = new Intent(LoginActivity.this, MainActivity.class);
+        intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+        startActivity(intent);
+        finish();
+    }
+}

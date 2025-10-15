@@ -9,6 +9,7 @@ import android.widget.ProgressBar;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 
 import com.google.android.material.button.MaterialButton;
@@ -19,7 +20,7 @@ import com.google.firebase.auth.FirebaseUser;
 
 import rs.ac.uns.ftn.mobileapp.R;
 import rs.ac.uns.ftn.mobileapp.models.User;
-import rs.ac.uns.ftn.mobileapp.repositories.UserRepository;
+import rs.ac.uns.ftn.mobileapp.repositories.FirestoreUserRepository;
 
 public class RegistrationActivity extends AppCompatActivity {
 
@@ -31,7 +32,7 @@ public class RegistrationActivity extends AppCompatActivity {
     private ProgressBar progressBar;
 
     private FirebaseAuth firebaseAuth;
-    private UserRepository userRepository;
+    private FirestoreUserRepository firestoreUserRepository;
 
     private int selectedAvatarId = -1;
     private ImageView selectedAvatarView = null;
@@ -43,7 +44,7 @@ public class RegistrationActivity extends AppCompatActivity {
 
         initializeViews();
         firebaseAuth = FirebaseAuth.getInstance();
-        userRepository = new UserRepository(this);
+        firestoreUserRepository = new FirestoreUserRepository();
 
         setupAvatarSelection();
         setupClickListeners();
@@ -129,45 +130,76 @@ public class RegistrationActivity extends AppCompatActivity {
             return;
         }
 
-        // Check if username is available
-        if (!userRepository.isUsernameAvailable(username)) {
-            usernameInputLayout.setError("Korisničko ime je već zauzeto");
-            return;
-        }
-
         // Show progress bar
         setLoading(true);
 
-        // Register user with Firebase Authentication
+        // First check if username is available in Firestore
+        firestoreUserRepository.isUsernameAvailable(username, new FirestoreUserRepository.OnUsernameCheckListener() {
+            @Override
+            public void onResult(boolean isAvailable) {
+                if (!isAvailable) {
+                    usernameInputLayout.setError("Korisničko ime je već zauzeto");
+                    setLoading(false);
+                    return;
+                }
+
+                // Username is available, proceed with Firebase Authentication
+                createFirebaseUser(email, username, password);
+            }
+
+            @Override
+            public void onFailure(Exception e) {
+                Toast.makeText(RegistrationActivity.this,
+                        "Greška pri proveri korisničkog imena",
+                        Toast.LENGTH_SHORT).show();
+                setLoading(false);
+            }
+        });
+    }
+
+    private void createFirebaseUser(String email, String username, String password) {
         firebaseAuth.createUserWithEmailAndPassword(email, password)
                 .addOnCompleteListener(this, task -> {
                     if (task.isSuccessful()) {
                         FirebaseUser firebaseUser = firebaseAuth.getCurrentUser();
                         if (firebaseUser != null) {
-                            // Save user to local database
-                            User user = new User(
-                                    firebaseUser.getUid(),
-                                    email,
-                                    username,
-                                    selectedAvatarId
-                            );
+                            // Send email verification
+                            firebaseUser.sendEmailVerification()
+                                    .addOnCompleteListener(emailTask -> {
+                                        if (emailTask.isSuccessful()) {
+                                            // Save user to Firestore
+                                            User user = new User(
+                                                    firebaseUser.getUid(),
+                                                    email,
+                                                    username,
+                                                    selectedAvatarId
+                                            );
 
-                            long userId = userRepository.createUser(user);
+                                            firestoreUserRepository.createUser(user, new FirestoreUserRepository.OnUserCreatedListener() {
+                                                @Override
+                                                public void onSuccess(String userId) {
+                                                    setLoading(false);
+                                                    showVerificationDialog(email);
+                                                }
 
-                            if (userId != -1) {
-                                Toast.makeText(RegistrationActivity.this,
-                                        "Registracija uspešna!",
-                                        Toast.LENGTH_SHORT).show();
-
-                                // Navigate to main activity or login
-                                finish();
-                            } else {
-                                Toast.makeText(RegistrationActivity.this,
-                                        "Greška pri čuvanju korisničkih podataka",
-                                        Toast.LENGTH_SHORT).show();
-                                // Delete Firebase user if local save failed
-                                firebaseUser.delete();
-                            }
+                                                @Override
+                                                public void onFailure(Exception e) {
+                                                    setLoading(false);
+                                                    Toast.makeText(RegistrationActivity.this,
+                                                            "Greška pri čuvanju korisničkih podataka: " + e.getMessage(),
+                                                            Toast.LENGTH_LONG).show();
+                                                    // Delete Firebase user if Firestore save failed
+                                                    firebaseUser.delete();
+                                                }
+                                            });
+                                        } else {
+                                            setLoading(false);
+                                            Toast.makeText(RegistrationActivity.this,
+                                                    "Greška pri slanju verifikacionog email-a",
+                                                    Toast.LENGTH_LONG).show();
+                                            firebaseUser.delete();
+                                        }
+                                    });
                         }
                     } else {
                         String errorMessage = "Registracija neuspešna";
@@ -276,5 +308,20 @@ public class RegistrationActivity extends AppCompatActivity {
             avatar4.setEnabled(true);
             avatar5.setEnabled(true);
         }
+    }
+
+    private void showVerificationDialog(String email) {
+        new AlertDialog.Builder(this)
+                .setTitle("Verifikuj svoj email")
+                .setMessage("Verifikacioni link je poslat na:\n" + email + "\n\n" +
+                        "Molimo proveri svoj email i klikni na link za aktivaciju naloga.\n\n" +
+                        "VAŽNO: Link ističe za 24h. Ako ne aktiviraš nalog u tom periodu, moraćeš ponovo da se registruješ.")
+                .setPositiveButton("U redu", (dialog, which) -> {
+                    // Sign out user until they verify email
+                    firebaseAuth.signOut();
+                    finish();
+                })
+                .setCancelable(false)
+                .show();
     }
 }
