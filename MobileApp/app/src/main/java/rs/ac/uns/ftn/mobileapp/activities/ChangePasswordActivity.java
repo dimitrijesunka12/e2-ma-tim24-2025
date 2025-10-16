@@ -3,7 +3,7 @@ package rs.ac.uns.ftn.mobileapp.activities;
 import android.os.Bundle;
 import android.text.TextUtils;
 import android.view.View;
-import android:widget.ProgressBar;
+import android.widget.ProgressBar;
 import android.widget.Toast;
 
 import androidx.appcompat.app.AppCompatActivity;

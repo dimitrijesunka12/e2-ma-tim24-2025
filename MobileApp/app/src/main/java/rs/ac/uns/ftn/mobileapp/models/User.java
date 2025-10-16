@@ -18,6 +18,8 @@ public class User {
     private String title; // Titula korisnika (npr. "Novak", "Ratnik")
     private int powerPoints; // PP - snaga (privatno)
     private int experiencePoints; // XP - iskustvo (javno)
+    private int currentLevelXp; // XP u trenutnom nivou (reset na 0 svaki level up)
+    private int xpRequiredForNextLevel; // Koliko XP treba za sledeći nivo
     private int coins; // Broj novčića (privatno)
     private int badgeCount; // Broj bedževa (javno)
     private List<Equipment> equipment; // Lista sve opreme
@@ -48,9 +50,11 @@ public class User {
 
     private void initializeProfileDefaults() {
         this.level = 1;
-        this.title = "Novak";
-        this.powerPoints = 0;
+        this.title = "Početnik";
+        this.powerPoints = 0; // Dobija se tek nakon prelaska na nivo 2
         this.experiencePoints = 0;
+        this.currentLevelXp = 0;
+        this.xpRequiredForNextLevel = 200; // Prvi nivo zahteva 200 XP
         this.coins = 0;
         this.badgeCount = 0;
         this.equipment = new ArrayList<>();
@@ -190,5 +194,21 @@ public class User {
             }
         }
         return equippedItems;
+    }
+
+    public int getCurrentLevelXp() {
+        return currentLevelXp;
+    }
+
+    public void setCurrentLevelXp(int currentLevelXp) {
+        this.currentLevelXp = currentLevelXp;
+    }
+
+    public int getXpRequiredForNextLevel() {
+        return xpRequiredForNextLevel;
+    }
+
+    public void setXpRequiredForNextLevel(int xpRequiredForNextLevel) {
+        this.xpRequiredForNextLevel = xpRequiredForNextLevel;
     }
 }

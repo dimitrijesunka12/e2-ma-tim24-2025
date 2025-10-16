@@ -45,6 +45,9 @@
         <activity
             android:name=".activities.ChangePasswordActivity"
             android:exported="false" />
+        <activity
+            android:name=".activities.LevelProgressionActivity"
+            android:exported="false" />
     </application>
 
 </manifest>

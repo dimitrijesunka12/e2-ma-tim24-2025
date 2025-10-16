@@ -1,12 +1,12 @@
 package rs.ac.uns.ftn.mobileapp.activities;
 
 import android.content.Intent;
-import android:content.SharedPreferences;
+import android.content.SharedPreferences;
 import android.os.Bundle;
 import android.view.View;
 import android.widget.ImageView;
-import android:widget.TextView;
-import android:widget.Toast;
+import android.widget.TextView;
+import android.widget.Toast;
 
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.recyclerview.widget.LinearLayoutManager;
@@ -29,20 +29,20 @@ public class ProfileActivity extends AppCompatActivity {
     private TextView xpTextView, ppTextView, coinsTextView, badgesTextView;
     private TextView noEquipmentTextView;
     private RecyclerView equipmentRecyclerView;
-    private MaterialButton changePasswordButton, logoutButton;
+    private MaterialButton viewLevelProgressionButton, changePasswordButton, logoutButton;
 
     private FirestoreUserRepository firestoreUserRepository;
     private FirebaseAuth firebaseAuth;
 
     private static final String PREFS_NAME = "UserPrefs";
 
-    // Avatar drawable resources
+    // Avatar drawable resources (avatarId 0-4 maps to avatar_1.xml - avatar_5.xml)
     private static final int[] AVATAR_DRAWABLES = {
-            R.drawable.avatar_0,
-            R.drawable.avatar_1,
-            R.drawable.avatar_2,
-            R.drawable.avatar_3,
-            R.drawable.avatar_4
+            R.drawable.avatar_1, // avatarId 0 -> avatar_1
+            R.drawable.avatar_2, // avatarId 1 -> avatar_2
+            R.drawable.avatar_3, // avatarId 2 -> avatar_3
+            R.drawable.avatar_4, // avatarId 3 -> avatar_4
+            R.drawable.avatar_5  // avatarId 4 -> avatar_5
     };
 
     @Override
@@ -69,6 +69,7 @@ public class ProfileActivity extends AppCompatActivity {
         badgesTextView = findViewById(R.id.badgesTextView);
         noEquipmentTextView = findViewById(R.id.noEquipmentTextView);
         equipmentRecyclerView = findViewById(R.id.equipmentRecyclerView);
+        viewLevelProgressionButton = findViewById(R.id.viewLevelProgressionButton);
         changePasswordButton = findViewById(R.id.changePasswordButton);
         logoutButton = findViewById(R.id.logoutButton);
 
@@ -76,6 +77,11 @@ public class ProfileActivity extends AppCompatActivity {
     }
 
     private void setupClickListeners() {
+        viewLevelProgressionButton.setOnClickListener(v -> {
+            Intent intent = new Intent(ProfileActivity.this, LevelProgressionActivity.class);
+            startActivity(intent);
+        });
+
         changePasswordButton.setOnClickListener(v -> {
             Intent intent = new Intent(ProfileActivity.this, ChangePasswordActivity.class);
             startActivity(intent);
