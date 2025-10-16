@@ -12,15 +12,19 @@ import androidx.core.view.WindowInsetsCompat;
 
 import com.google.firebase.auth.FirebaseAuth;
 
+import rs.ac.uns.ftn.mobileapp.activities.CalendarActivity;
 import rs.ac.uns.ftn.mobileapp.activities.CategoryManagementActivity;
 import rs.ac.uns.ftn.mobileapp.activities.LoginActivity;
 import rs.ac.uns.ftn.mobileapp.activities.RegistrationActivity;
+import rs.ac.uns.ftn.mobileapp.activities.TaskListActivity;
+import rs.ac.uns.ftn.mobileapp.activities.TaskManagementActivity;
 
 public class MainActivity extends AppCompatActivity {
 
     private Button btnRegister;
     private Button btnManageCategories;
     private Button btnLogout;
+    private Button btnCreateTask, btnViewCalendar, btnViewTaskList;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -36,6 +40,9 @@ public class MainActivity extends AppCompatActivity {
         // Initialize buttons
         btnRegister = findViewById(R.id.btn_register);
         btnManageCategories = findViewById(R.id.btn_manage_categories);
+        btnCreateTask = findViewById(R.id.btn_create_task);
+        btnViewCalendar = findViewById(R.id.btn_view_calendar);
+        btnViewTaskList = findViewById(R.id.btn_view_task_list);
         btnLogout = findViewById(R.id.btn_logout);
 
         // Set click listener to launch RegistrationActivity
@@ -47,6 +54,24 @@ public class MainActivity extends AppCompatActivity {
         // Set click listener to launch CategoryManagementActivity
         btnManageCategories.setOnClickListener(v -> {
             Intent intent = new Intent(MainActivity.this, CategoryManagementActivity.class);
+            startActivity(intent);
+        });
+
+        // Set click listener to launch TaskManagementActivity
+        btnCreateTask.setOnClickListener(v -> {
+            Intent intent = new Intent(MainActivity.this, TaskManagementActivity.class);
+            startActivity(intent);
+        });
+
+        // Set click listener to launch CalendarActivity
+        btnViewCalendar.setOnClickListener(v -> {
+            Intent intent = new Intent(MainActivity.this, CalendarActivity.class);
+            startActivity(intent);
+        });
+
+        // Set click listener to launch TaskListActivity
+        btnViewTaskList.setOnClickListener(v -> {
+            Intent intent = new Intent(MainActivity.this, TaskListActivity.class);
             startActivity(intent);
         });
 

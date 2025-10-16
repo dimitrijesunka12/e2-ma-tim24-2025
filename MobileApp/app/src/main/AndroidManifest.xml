@@ -12,7 +12,6 @@
         android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
         android:theme="@style/Theme.MobileApp">
-        <!-- LoginActivity is now the launcher activity -->
         <activity
             android:name=".activities.LoginActivity"
             android:exported="true">
@@ -30,6 +29,15 @@
             android:exported="false" />
         <activity
             android:name=".activities.RegistrationActivity"
+            android:exported="false" />
+        <activity
+            android:name=".activities.TaskManagementActivity"
+            android:exported="false" />
+        <activity
+            android:name=".activities.CalendarActivity"
+            android:exported="false" />
+        <activity
+            android:name=".activities.TaskListActivity"
             android:exported="false" />
     </application>
 
