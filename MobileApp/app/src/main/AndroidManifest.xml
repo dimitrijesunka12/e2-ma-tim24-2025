@@ -40,6 +40,12 @@
         <activity
             android:name=".activities.TaskListActivity"
             android:exported="false" />
+        <activity
+            android:name=".activities.TaskDetailActivity"
+            android:exported="false" />
+        <activity
+            android:name=".activities.EditTaskActivity"
+            android:exported="false" />
     </application>
 
 </manifest>

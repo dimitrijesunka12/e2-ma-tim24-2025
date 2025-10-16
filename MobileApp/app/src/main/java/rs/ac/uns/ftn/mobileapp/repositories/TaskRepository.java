@@ -14,6 +14,7 @@ import rs.ac.uns.ftn.mobileapp.database.DatabaseHelper;
 import rs.ac.uns.ftn.mobileapp.enums.RepeatUnit;
 import rs.ac.uns.ftn.mobileapp.enums.TaskDifficulty;
 import rs.ac.uns.ftn.mobileapp.enums.TaskImportance;
+import rs.ac.uns.ftn.mobileapp.enums.TaskStatus;
 import rs.ac.uns.ftn.mobileapp.models.OneTimeTask;
 import rs.ac.uns.ftn.mobileapp.models.RepeatingTask;
 import rs.ac.uns.ftn.mobileapp.models.Task;
@@ -64,7 +65,7 @@ public class TaskRepository {
         values.put(DatabaseHelper.COLUMN_IMPORTANCE, task.getImportance().name());
         values.put(DatabaseHelper.COLUMN_TOTAL_XP, task.getTotalXP());
         values.put(DatabaseHelper.COLUMN_EXECUTION_TIME, task.getExecutionTime().toString());
-        values.put(DatabaseHelper.COLUMN_IS_COMPLETED, task.isCompleted() ? 1 : 0);
+        values.put(DatabaseHelper.COLUMN_STATUS, task.getStatus().name());
         return values;
     }
 
@@ -189,7 +190,7 @@ public class TaskRepository {
         TaskDifficulty difficulty = TaskDifficulty.valueOf(cursor.getString(cursor.getColumnIndexOrThrow(DatabaseHelper.COLUMN_DIFFICULTY)));
         TaskImportance importance = TaskImportance.valueOf(cursor.getString(cursor.getColumnIndexOrThrow(DatabaseHelper.COLUMN_IMPORTANCE)));
         LocalTime executionTime = LocalTime.parse(cursor.getString(cursor.getColumnIndexOrThrow(DatabaseHelper.COLUMN_EXECUTION_TIME)));
-        boolean isCompleted = cursor.getInt(cursor.getColumnIndexOrThrow(DatabaseHelper.COLUMN_IS_COMPLETED)) == 1;
+        TaskStatus status = TaskStatus.fromString(cursor.getString(cursor.getColumnIndexOrThrow(DatabaseHelper.COLUMN_STATUS)));
         String taskType = cursor.getString(cursor.getColumnIndexOrThrow(DatabaseHelper.COLUMN_TASK_TYPE));
 
         Task task;
@@ -209,7 +210,7 @@ public class TaskRepository {
         }
 
         task.setId(id);
-        task.setCompleted(isCompleted);
+        task.setStatus(status);
 
         return task;
     }
@@ -253,11 +254,11 @@ public class TaskRepository {
         return rowsDeleted;
     }
 
-    // Mark task as completed
-    public int markAsCompleted(int id) {
+    // Update task status
+    public int updateStatus(int id, TaskStatus status) {
         SQLiteDatabase db = dbHelper.getWritableDatabase();
         ContentValues values = new ContentValues();
-        values.put(DatabaseHelper.COLUMN_IS_COMPLETED, 1);
+        values.put(DatabaseHelper.COLUMN_STATUS, status.name());
 
         int rowsAffected = db.update(
                 DatabaseHelper.TABLE_TASKS,
@@ -270,6 +271,11 @@ public class TaskRepository {
         return rowsAffected;
     }
 
+    // Mark task as completed (backward compatibility)
+    public int markAsCompleted(int id) {
+        return updateStatus(id, TaskStatus.DONE);
+    }
+
     // Get completed tasks by user
     public List<Task> getCompletedTasksByUserId(int userId) {
         List<Task> tasks = new ArrayList<>();
@@ -278,8 +284,8 @@ public class TaskRepository {
         Cursor cursor = db.query(
                 DatabaseHelper.TABLE_TASKS,
                 null,
-                DatabaseHelper.COLUMN_USER_ID + " = ? AND " + DatabaseHelper.COLUMN_IS_COMPLETED + " = 1",
-                new String[]{String.valueOf(userId)},
+                DatabaseHelper.COLUMN_USER_ID + " = ? AND " + DatabaseHelper.COLUMN_STATUS + " = ?",
+                new String[]{String.valueOf(userId), TaskStatus.DONE.name()},
                 null,
                 null,
                 null
@@ -299,7 +305,7 @@ public class TaskRepository {
         return tasks;
     }
 
-    // Get pending (not completed) tasks by user
+    // Get pending (not completed or canceled) tasks by user
     public List<Task> getPendingTasksByUserId(int userId) {
         List<Task> tasks = new ArrayList<>();
         SQLiteDatabase db = dbHelper.getReadableDatabase();
@@ -307,8 +313,38 @@ public class TaskRepository {
         Cursor cursor = db.query(
                 DatabaseHelper.TABLE_TASKS,
                 null,
-                DatabaseHelper.COLUMN_USER_ID + " = ? AND " + DatabaseHelper.COLUMN_IS_COMPLETED + " = 0",
-                new String[]{String.valueOf(userId)},
+                DatabaseHelper.COLUMN_USER_ID + " = ? AND " + DatabaseHelper.COLUMN_STATUS + " != ? AND " +
+                        DatabaseHelper.COLUMN_STATUS + " != ?",
+                new String[]{String.valueOf(userId), TaskStatus.DONE.name(), TaskStatus.CANCELED.name()},
+                null,
+                null,
+                null
+        );
+
+        if (cursor.moveToFirst()) {
+            do {
+                Task task = cursorToTask(cursor);
+                if (task != null) {
+                    tasks.add(task);
+                }
+            } while (cursor.moveToNext());
+        }
+
+        cursor.close();
+        db.close();
+        return tasks;
+    }
+
+    // Get tasks by status
+    public List<Task> getTasksByStatus(int userId, TaskStatus status) {
+        List<Task> tasks = new ArrayList<>();
+        SQLiteDatabase db = dbHelper.getReadableDatabase();
+
+        Cursor cursor = db.query(
+                DatabaseHelper.TABLE_TASKS,
+                null,
+                DatabaseHelper.COLUMN_USER_ID + " = ? AND " + DatabaseHelper.COLUMN_STATUS + " = ?",
+                new String[]{String.valueOf(userId), status.name()},
                 null,
                 null,
                 null
