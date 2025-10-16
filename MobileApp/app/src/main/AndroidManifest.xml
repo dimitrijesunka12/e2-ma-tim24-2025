@@ -23,6 +23,15 @@
         <activity
             android:name=".activities.CategoryManagementActivity"
             android:exported="false" />
+        <activity
+            android:name=".activities.TaskManagementActivity"
+            android:exported="false" />
+        <activity
+            android:name=".activities.CalendarActivity"
+            android:exported="false" />
+        <activity
+            android:name=".activities.TaskListActivity"
+            android:exported="false" />
     </application>
 
 </manifest>
