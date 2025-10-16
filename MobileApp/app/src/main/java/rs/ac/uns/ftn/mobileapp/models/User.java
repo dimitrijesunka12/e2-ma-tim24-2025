@@ -95,7 +95,7 @@ public class User {
         }
         long currentTime = System.currentTimeMillis();
         long timeDifference = currentTime - registrationTimestamp;
-        long twentyFourHoursInMillis = 24 * 60 * 60 * 1000;
-        return timeDifference > twentyFourHoursInMillis;
+        long fiveMinutesInMillis = 5 * 60 * 1000; // 5 minutes in milliseconds
+        return timeDifference > fiveMinutesInMillis;
     }
 }

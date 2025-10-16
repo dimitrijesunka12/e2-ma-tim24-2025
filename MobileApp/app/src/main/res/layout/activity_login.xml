@@ -85,6 +85,17 @@
             android:padding="8dp"
             android:visibility="gone"/>
 
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/forceCleanupButton"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Force Cleanup Worker"
+            android:textSize="14sp"
+            android:padding="12dp"
+            android:layout_marginTop="32dp"
+            android:backgroundTint="@color/design_default_color_error"
+            style="@style/Widget.Material3.Button.OutlinedButton"/>
+
         <ProgressBar
             android:id="@+id/progressBar"
             android:layout_width="wrap_content"

@@ -19,15 +19,21 @@ import com.google.android.material.textfield.TextInputLayout;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseUser;
 
+import androidx.work.Constraints;
+import androidx.work.NetworkType;
+import androidx.work.OneTimeWorkRequest;
+import androidx.work.WorkManager;
+
 import rs.ac.uns.ftn.mobileapp.MainActivity;
 import rs.ac.uns.ftn.mobileapp.R;
 import rs.ac.uns.ftn.mobileapp.repositories.FirestoreUserRepository;
+import rs.ac.uns.ftn.mobileapp.workers.CleanupExpiredUsersWorker;
 
 public class LoginActivity extends AppCompatActivity {
 
     private TextInputEditText emailEditText, passwordEditText;
     private TextInputLayout emailInputLayout, passwordInputLayout;
-    private MaterialButton loginButton;
+    private MaterialButton loginButton, forceCleanupButton;
     private TextView registerTextView, resendVerificationTextView;
     private ProgressBar progressBar;
 
@@ -63,6 +69,7 @@ public class LoginActivity extends AppCompatActivity {
         emailInputLayout = findViewById(R.id.emailInputLayout);
         passwordInputLayout = findViewById(R.id.passwordInputLayout);
         loginButton = findViewById(R.id.loginButton);
+        forceCleanupButton = findViewById(R.id.forceCleanupButton);
         registerTextView = findViewById(R.id.registerTextView);
         resendVerificationTextView = findViewById(R.id.resendVerificationTextView);
         progressBar = findViewById(R.id.progressBar);
@@ -77,6 +84,8 @@ public class LoginActivity extends AppCompatActivity {
         });
 
         resendVerificationTextView.setOnClickListener(v -> resendVerificationEmail());
+
+        forceCleanupButton.setOnClickListener(v -> forceCleanupWorker());
     }
 
     private void loginUser() {
@@ -101,12 +110,11 @@ public class LoginActivity extends AppCompatActivity {
                         if (firebaseUser != null) {
                             // Check if email is verified
                             if (firebaseUser.isEmailVerified()) {
-                                // Check if account is expired (24h check)
-                                checkAccountExpiration(firebaseUser);
+                                // Email is verified - update Firestore and login
+                                updateVerificationStatusAndLogin(firebaseUser);
                             } else {
-                                // Email not verified
-                                setLoading(false);
-                                showEmailNotVerifiedDialog(firebaseUser);
+                                // Email not verified - check if account expired
+                                checkAccountExpiration(firebaseUser);
                             }
                         }
                     } else {
@@ -133,36 +141,44 @@ public class LoginActivity extends AppCompatActivity {
     }
 
     private void checkAccountExpiration(FirebaseUser firebaseUser) {
+        // Called when email is NOT verified
         firestoreUserRepository.getUserByFirebaseUid(firebaseUser.getUid(),
             new FirestoreUserRepository.OnUserFetchedListener() {
                 @Override
                 public void onSuccess(rs.ac.uns.ftn.mobileapp.models.User user) {
-                    if (user.isRegistrationExpired() && !user.isEmailVerified()) {
+                    if (user.isRegistrationExpired()) {
                         // Account expired and not verified - delete it
                         setLoading(false);
                         showAccountExpiredDialog(firebaseUser);
                     } else {
-                        // Update verification status in Firestore
-                        firestoreUserRepository.updateEmailVerificationStatus(
-                            firebaseUser.getUid(),
-                            true
-                        );
-
-                        // Login successful
-                        saveLoginState(firebaseUser.getUid());
+                        // Account not expired yet - show verification dialog
                         setLoading(false);
-                        navigateToMain();
+                        showEmailNotVerifiedDialog(firebaseUser);
                     }
                 }
 
                 @Override
                 public void onFailure(Exception e) {
                     setLoading(false);
-                    Toast.makeText(LoginActivity.this,
-                            "Greška pri učitavanju korisničkih podataka",
-                            Toast.LENGTH_SHORT).show();
+                    // If user document doesn't exist in Firestore, it was likely deleted by Worker
+                    // This means the account expired and was cleaned up
+                    showAccountExpiredDialog(firebaseUser);
                 }
             });
+    }
+
+    private void updateVerificationStatusAndLogin(FirebaseUser firebaseUser) {
+        // Called when email IS verified
+        // Update verification status in Firestore
+        firestoreUserRepository.updateEmailVerificationStatus(
+            firebaseUser.getUid(),
+            true
+        );
+
+        // Login successful
+        saveLoginState(firebaseUser.getUid());
+        setLoading(false);
+        navigateToMain();
     }
 
     private void showEmailNotVerifiedDialog(FirebaseUser firebaseUser) {
@@ -184,7 +200,7 @@ public class LoginActivity extends AppCompatActivity {
     private void showAccountExpiredDialog(FirebaseUser firebaseUser) {
         new AlertDialog.Builder(this)
                 .setTitle("Nalog istekao")
-                .setMessage("Tvoj nalog nije verifikovan u roku od 24h i automatski je obrisan.\n\n" +
+                .setMessage("Tvoj nalog nije verifikovan u roku od 5 minuta i automatski je obrisan.\n\n" +
                         "Moraćeš ponovo da se registruješ.")
                 .setPositiveButton("U redu", (dialog, which) -> {
                     // Delete from Firestore and Firebase Auth
@@ -285,5 +301,24 @@ public class LoginActivity extends AppCompatActivity {
         intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
         startActivity(intent);
         finish();
+    }
+
+    private void forceCleanupWorker() {
+        // Constraints: requires internet connection
+        Constraints constraints = new Constraints.Builder()
+                .setRequiredNetworkType(NetworkType.CONNECTED)
+                .build();
+
+        // Create a one-time work request to run immediately
+        OneTimeWorkRequest cleanupWorkRequest = new OneTimeWorkRequest.Builder(CleanupExpiredUsersWorker.class)
+                .setConstraints(constraints)
+                .build();
+
+        // Enqueue the work
+        WorkManager.getInstance(this).enqueue(cleanupWorkRequest);
+
+        Toast.makeText(this,
+                "Cleanup Worker pokrenut! Proveri Logcat (tag:CleanupWorker)",
+                Toast.LENGTH_LONG).show();
     }
 }
