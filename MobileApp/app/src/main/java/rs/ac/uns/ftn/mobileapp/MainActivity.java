@@ -17,6 +17,7 @@ import rs.ac.uns.ftn.mobileapp.activities.CategoryManagementActivity;
 import rs.ac.uns.ftn.mobileapp.activities.TaskListActivity;
 import rs.ac.uns.ftn.mobileapp.activities.TaskManagementActivity;
 import rs.ac.uns.ftn.mobileapp.activities.LoginActivity;
+import rs.ac.uns.ftn.mobileapp.activities.ProfileActivity;
 import rs.ac.uns.ftn.mobileapp.activities.RegistrationActivity;
 
 public class MainActivity extends AppCompatActivity {
@@ -24,6 +25,7 @@ public class MainActivity extends AppCompatActivity {
     private Button btnManageCategories, btnCreateTask, btnViewCalendar, btnViewTaskList;
     private Button btnRegister;
     private Button btnLogout;
+    private Button btnProfile;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -38,11 +40,11 @@ public class MainActivity extends AppCompatActivity {
 
         // Initialize buttons
         btnRegister = findViewById(R.id.btn_register);
-        // Initialize buttons
         btnManageCategories = findViewById(R.id.btn_manage_categories);
         btnCreateTask = findViewById(R.id.btn_create_task);
         btnViewCalendar = findViewById(R.id.btn_view_calendar);
         btnViewTaskList = findViewById(R.id.btn_view_task_list);
+        btnProfile = findViewById(R.id.btn_profile);
         btnLogout = findViewById(R.id.btn_logout);
 
         // Set click listener to launch RegistrationActivity
@@ -72,6 +74,12 @@ public class MainActivity extends AppCompatActivity {
         // Set click listener to launch TaskListActivity
         btnViewTaskList.setOnClickListener(v -> {
             Intent intent = new Intent(MainActivity.this, TaskListActivity.class);
+            startActivity(intent);
+        });
+
+        // Set click listener to launch ProfileActivity
+        btnProfile.setOnClickListener(v -> {
+            Intent intent = new Intent(MainActivity.this, ProfileActivity.class);
             startActivity(intent);
         });
 
