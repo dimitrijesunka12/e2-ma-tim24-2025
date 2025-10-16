@@ -1,0 +1,102 @@
+<?xml version="1.0" encoding="utf-8"?>
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Background circle -->
+    <item>
+        <shape android:shape="oval">
+            <solid android:color="#C7CEEA"/>
+            <size android:width="80dp" android:height="80dp"/>
+        </shape>
+    </item>
+
+    <!-- Owl face -->
+    <item
+        android:width="80dp"
+        android:height="80dp">
+        <vector
+            android:width="80dp"
+            android:height="80dp"
+            android:viewportWidth="100"
+            android:viewportHeight="100">
+
+            <!-- Body/Head -->
+            <path
+                android:fillColor="#8B7355"
+                android:pathData="M50,25 L30,50 L35,60 L65,60 L70,50 Z"/>
+
+            <!-- Left ear tuft -->
+            <path
+                android:fillColor="#6B5845"
+                android:pathData="M32,24 L28,18 L35,22 Z"/>
+
+            <!-- Right ear tuft -->
+            <path
+                android:fillColor="#6B5845"
+                android:pathData="M68,24 L65,22 L72,18 Z"/>
+
+            <!-- Left eye background -->
+            <path
+                android:fillColor="#F5F5DC"
+                android:pathData="M38,38 m-10,0 a10,10 0 1,0 20,0 a10,10 0 1,0 -20,0"/>
+
+            <!-- Right eye background -->
+            <path
+                android:fillColor="#F5F5DC"
+                android:pathData="M62,38 m-10,0 a10,10 0 1,0 20,0 a10,10 0 1,0 -20,0"/>
+
+            <!-- Left eye -->
+            <path
+                android:fillColor="#333333"
+                android:pathData="M38,38 m-6,0 a6,6 0 1,0 12,0 a6,6 0 1,0 -12,0"/>
+            <path
+                android:fillColor="#FFFFFF"
+                android:pathData="M40,36 m-2,0 a2,2 0 1,0 4,0 a2,2 0 1,0 -4,0"/>
+
+            <!-- Right eye -->
+            <path
+                android:fillColor="#333333"
+                android:pathData="M62,38 m-6,0 a6,6 0 1,0 12,0 a6,6 0 1,0 -12,0"/>
+            <path
+                android:fillColor="#FFFFFF"
+                android:pathData="M64,36 m-2,0 a2,2 0 1,0 4,0 a2,2 0 1,0 -4,0"/>
+
+            <!-- Beak -->
+            <path
+                android:fillColor="#FFA500"
+                android:pathData="M50,42 L46,50 L54,50 Z"/>
+
+            <!-- Wing pattern left -->
+            <path
+                android:fillColor="#6B5845"
+                android:pathData="M33,48 Q30,52 32,56"/>
+            <path
+                android:fillColor="#6B5845"
+                android:pathData="M36,50 Q34,54 35,58"/>
+
+            <!-- Wing pattern right -->
+            <path
+                android:fillColor="#6B5845"
+                android:pathData="M67,48 Q70,52 68,56"/>
+            <path
+                android:fillColor="#6B5845"
+                android:pathData="M64,50 Q66,54 65,58"/>
+
+            <!-- Feet -->
+            <path
+                android:strokeColor="#FFA500"
+                android:strokeWidth="2"
+                android:pathData="M42,60 L40,65"/>
+            <path
+                android:strokeColor="#FFA500"
+                android:strokeWidth="2"
+                android:pathData="M45,60 L44,65"/>
+            <path
+                android:strokeColor="#FFA500"
+                android:strokeWidth="2"
+                android:pathData="M55,60 L56,65"/>
+            <path
+                android:strokeColor="#FFA500"
+                android:strokeWidth="2"
+                android:pathData="M58,60 L60,65"/>
+        </vector>
+    </item>
+</layer-list>

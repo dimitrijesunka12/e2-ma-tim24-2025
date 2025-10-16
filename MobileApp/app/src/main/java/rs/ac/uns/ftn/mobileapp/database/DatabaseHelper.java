@@ -9,15 +9,22 @@ public class DatabaseHelper extends SQLiteOpenHelper {
 
     // Database name and version
     public static final String DATABASE_NAME = "mobileapp.db";
-    public static final int DATABASE_VERSION = 2;
+    public static final int DATABASE_VERSION = 3;
 
     // Table names
+    public static final String TABLE_USERS = "users";
     public static final String TABLE_CATEGORIES = "categories";
     public static final String TABLE_TASKS = "tasks";
 
     // Common columns
     public static final String COLUMN_ID = "id";
     public static final String COLUMN_NAME = "name";
+
+    // Users table columns
+    public static final String COLUMN_FIREBASE_UID = "firebase_uid";
+    public static final String COLUMN_EMAIL = "email";
+    public static final String COLUMN_USERNAME = "username";
+    public static final String COLUMN_AVATAR_ID = "avatar_id";
 
     // Categories table columns
     public static final String COLUMN_COLOUR = "colour";
@@ -38,6 +45,15 @@ public class DatabaseHelper extends SQLiteOpenHelper {
     public static final String COLUMN_END_DATE = "end_date";
 
     // SQL commands for creating tables
+    private static final String CREATE_USERS_TABLE =
+            "CREATE TABLE " + TABLE_USERS + " (" +
+                    COLUMN_ID + " INTEGER PRIMARY KEY AUTOINCREMENT, " +
+                    COLUMN_FIREBASE_UID + " TEXT UNIQUE NOT NULL, " +
+                    COLUMN_EMAIL + " TEXT NOT NULL, " +
+                    COLUMN_USERNAME + " TEXT UNIQUE NOT NULL, " +
+                    COLUMN_AVATAR_ID + " INTEGER NOT NULL" +
+                    ");";
+
     private static final String CREATE_CATEGORIES_TABLE =
             "CREATE TABLE " + TABLE_CATEGORIES + " (" +
                     COLUMN_ID + " INTEGER PRIMARY KEY AUTOINCREMENT, " +
@@ -71,6 +87,9 @@ public class DatabaseHelper extends SQLiteOpenHelper {
 
     @Override
     public void onCreate(SQLiteDatabase db) {
+        db.execSQL(CREATE_USERS_TABLE);
+        Log.d("SQLite", "Table 'users' successfully created.");
+
         db.execSQL(CREATE_CATEGORIES_TABLE);
         Log.d("SQLite", "Table 'categories' successfully created.");
 
@@ -82,6 +101,7 @@ public class DatabaseHelper extends SQLiteOpenHelper {
     public void onUpgrade(SQLiteDatabase db, int oldVersion, int newVersion) {
         db.execSQL("DROP TABLE IF EXISTS " + TABLE_TASKS);
         db.execSQL("DROP TABLE IF EXISTS " + TABLE_CATEGORIES);
+        db.execSQL("DROP TABLE IF EXISTS " + TABLE_USERS);
         onCreate(db);
         Log.d("SQLite", "Database upgraded from version " + oldVersion + " to " + newVersion);
     }
