@@ -39,6 +39,12 @@
         <activity
             android:name=".activities.TaskListActivity"
             android:exported="false" />
+        <activity
+            android:name=".activities.ProfileActivity"
+            android:exported="false" />
+        <activity
+            android:name=".activities.ChangePasswordActivity"
+            android:exported="false" />
     </application>
 
 </manifest>

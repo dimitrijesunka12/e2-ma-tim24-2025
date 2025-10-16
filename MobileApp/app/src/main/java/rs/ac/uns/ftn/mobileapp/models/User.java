@@ -1,6 +1,8 @@
 package rs.ac.uns.ftn.mobileapp.models;
 
+import java.util.ArrayList;
 import java.util.Date;
+import java.util.List;
 
 public class User {
     private Long id;
@@ -10,6 +12,15 @@ public class User {
     private int avatarId; // 0-4 representing avatar index
     private boolean emailVerified;
     private Long registrationTimestamp;
+
+    // Profile fields
+    private int level; // Trenutni nivo korisnika
+    private String title; // Titula korisnika (npr. "Novak", "Ratnik")
+    private int powerPoints; // PP - snaga (privatno)
+    private int experiencePoints; // XP - iskustvo (javno)
+    private int coins; // Broj novčića (privatno)
+    private int badgeCount; // Broj bedževa (javno)
+    private List<Equipment> equipment; // Lista sve opreme
 
     public User() {
     }
@@ -22,6 +33,7 @@ public class User {
         this.avatarId = avatarId;
         this.emailVerified = false;
         this.registrationTimestamp = System.currentTimeMillis();
+        initializeProfileDefaults();
     }
 
     public User(String firebaseUid, String email, String username, int avatarId) {
@@ -31,6 +43,17 @@ public class User {
         this.avatarId = avatarId;
         this.emailVerified = false;
         this.registrationTimestamp = System.currentTimeMillis();
+        initializeProfileDefaults();
+    }
+
+    private void initializeProfileDefaults() {
+        this.level = 1;
+        this.title = "Novak";
+        this.powerPoints = 0;
+        this.experiencePoints = 0;
+        this.coins = 0;
+        this.badgeCount = 0;
+        this.equipment = new ArrayList<>();
     }
 
     public Long getId() {
@@ -97,5 +120,75 @@ public class User {
         long timeDifference = currentTime - registrationTimestamp;
         long fiveMinutesInMillis = 5 * 60 * 1000; // 5 minutes in milliseconds
         return timeDifference > fiveMinutesInMillis;
+    }
+
+    // Profile getters and setters
+    public int getLevel() {
+        return level;
+    }
+
+    public void setLevel(int level) {
+        this.level = level;
+    }
+
+    public String getTitle() {
+        return title;
+    }
+
+    public void setTitle(String title) {
+        this.title = title;
+    }
+
+    public int getPowerPoints() {
+        return powerPoints;
+    }
+
+    public void setPowerPoints(int powerPoints) {
+        this.powerPoints = powerPoints;
+    }
+
+    public int getExperiencePoints() {
+        return experiencePoints;
+    }
+
+    public void setExperiencePoints(int experiencePoints) {
+        this.experiencePoints = experiencePoints;
+    }
+
+    public int getCoins() {
+        return coins;
+    }
+
+    public void setCoins(int coins) {
+        this.coins = coins;
+    }
+
+    public int getBadgeCount() {
+        return badgeCount;
+    }
+
+    public void setBadgeCount(int badgeCount) {
+        this.badgeCount = badgeCount;
+    }
+
+    public List<Equipment> getEquipment() {
+        return equipment;
+    }
+
+    public void setEquipment(List<Equipment> equipment) {
+        this.equipment = equipment;
+    }
+
+    // Helper method to get only equipped items (publicly visible)
+    public List<Equipment> getEquippedItems() {
+        List<Equipment> equippedItems = new ArrayList<>();
+        if (equipment != null) {
+            for (Equipment item : equipment) {
+                if (item.isEquipped()) {
+                    equippedItems.add(item);
+                }
+            }
+        }
+        return equippedItems;
     }
 }
