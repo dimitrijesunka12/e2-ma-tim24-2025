@@ -4,6 +4,7 @@ import android.content.Context;
 
 import java.util.List;
 
+import rs.ac.uns.ftn.mobileapp.enums.TaskStatus;
 import rs.ac.uns.ftn.mobileapp.models.OneTimeTask;
 import rs.ac.uns.ftn.mobileapp.models.RepeatingTask;
 import rs.ac.uns.ftn.mobileapp.models.Task;
@@ -143,6 +144,62 @@ public class TaskService {
      */
     public int markTaskAsCompleted(int id) {
         return taskRepository.markAsCompleted(id);
+    }
+
+    /**
+     * Update task status
+     * @param id Task ID
+     * @param status New status
+     * @return Number of rows affected
+     */
+    public int updateTaskStatus(int id, TaskStatus status) {
+        return taskRepository.updateStatus(id, status);
+    }
+
+    /**
+     * Mark task as done
+     * @param id Task ID
+     * @return Number of rows affected
+     */
+    public int markTaskAsDone(int id) {
+        return updateTaskStatus(id, TaskStatus.DONE);
+    }
+
+    /**
+     * Mark task as canceled
+     * @param id Task ID
+     * @return Number of rows affected
+     */
+    public int markTaskAsCanceled(int id) {
+        return updateTaskStatus(id, TaskStatus.CANCELED);
+    }
+
+    /**
+     * Mark task as paused (only for repeating tasks)
+     * @param id Task ID
+     * @return Number of rows affected
+     */
+    public int markTaskAsPaused(int id) {
+        return updateTaskStatus(id, TaskStatus.PAUSED);
+    }
+
+    /**
+     * Mark task as active
+     * @param id Task ID
+     * @return Number of rows affected
+     */
+    public int markTaskAsActive(int id) {
+        return updateTaskStatus(id, TaskStatus.ACTIVE);
+    }
+
+    /**
+     * Get tasks by status
+     * @param userId User ID
+     * @param status Task status
+     * @return List of tasks with the specified status
+     */
+    public List<Task> getTasksByStatus(int userId, TaskStatus status) {
+        return taskRepository.getTasksByStatus(userId, status);
     }
 
     /**

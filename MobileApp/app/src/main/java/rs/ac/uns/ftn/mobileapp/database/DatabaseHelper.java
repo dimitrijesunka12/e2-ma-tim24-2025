@@ -9,7 +9,7 @@ public class DatabaseHelper extends SQLiteOpenHelper {
 
     // Database name and version
     public static final String DATABASE_NAME = "mobileapp.db";
-    public static final int DATABASE_VERSION = 3;
+    public static final int DATABASE_VERSION = 4;
 
     // Table names
     public static final String TABLE_USERS = "users";
@@ -37,7 +37,7 @@ public class DatabaseHelper extends SQLiteOpenHelper {
     public static final String COLUMN_IMPORTANCE = "importance";
     public static final String COLUMN_TOTAL_XP = "total_xp";
     public static final String COLUMN_EXECUTION_TIME = "execution_time";
-    public static final String COLUMN_IS_COMPLETED = "is_completed";
+    public static final String COLUMN_STATUS = "status";
     public static final String COLUMN_TASK_TYPE = "task_type";
     public static final String COLUMN_REPEAT_INTERVAL = "repeat_interval";
     public static final String COLUMN_REPEAT_UNIT = "repeat_unit";
@@ -72,7 +72,7 @@ public class DatabaseHelper extends SQLiteOpenHelper {
                     COLUMN_IMPORTANCE + " TEXT NOT NULL, " +
                     COLUMN_TOTAL_XP + " INTEGER NOT NULL, " +
                     COLUMN_EXECUTION_TIME + " TEXT NOT NULL, " +
-                    COLUMN_IS_COMPLETED + " INTEGER NOT NULL DEFAULT 0, " +
+                    COLUMN_STATUS + " TEXT NOT NULL DEFAULT 'ACTIVE', " +
                     COLUMN_TASK_TYPE + " TEXT NOT NULL, " +
                     COLUMN_REPEAT_INTERVAL + " INTEGER, " +
                     COLUMN_REPEAT_UNIT + " TEXT, " +

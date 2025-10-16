@@ -1,11 +1,10 @@
 package rs.ac.uns.ftn.mobileapp.activities;
 
-import android.app.AlertDialog;
+import android.content.Intent;
 import android.os.Bundle;
 import android.view.View;
 import android.widget.CalendarView;
 import android.widget.TextView;
-import android.widget.Toast;
 
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.recyclerview.widget.LinearLayoutManager;
@@ -131,52 +130,16 @@ public class CalendarActivity extends AppCompatActivity {
     }
 
     private void showTaskDetails(Task task) {
-        // Find category
-        Category category = null;
-        for (Category cat : categories) {
-            if (cat.getId() == task.getCategoryId()) {
-                category = cat;
-                break;
-            }
-        }
+        // Navigate to TaskDetailActivity
+        Intent intent = new Intent(this, TaskDetailActivity.class);
+        intent.putExtra("TASK_ID", task.getId());
+        startActivity(intent);
+    }
 
-        // Build dialog message
-        StringBuilder message = new StringBuilder();
-        message.append("Name: ").append(task.getName()).append("\n\n");
-        message.append("Category: ").append(category != null ? category.getName() : "Unknown").append("\n\n");
-        message.append("Description: ").append(task.getDescription() != null ? task.getDescription() : "No description").append("\n\n");
-        message.append("Difficulty: ").append(task.getDifficulty().name()).append(" (").append(task.getDifficulty().getXp()).append(" XP)\n\n");
-        message.append("Importance: ").append(task.getImportance().name()).append(" (").append(task.getImportance().getXp()).append(" XP)\n\n");
-        message.append("Total XP: ").append(task.getTotalXP()).append("\n\n");
-        message.append("Execution Time: ").append(task.getExecutionTime().toString()).append("\n\n");
-        message.append("Status: ").append(task.isCompleted() ? "Completed" : "Pending");
-
-        if (task instanceof RepeatingTask) {
-            RepeatingTask repeatingTask = (RepeatingTask) task;
-            message.append("\n\nRepeating: Every ").append(repeatingTask.getRepeatInterval())
-                    .append(" ").append(repeatingTask.getRepeatUnit().getDisplayName())
-                    .append("\nFrom: ").append(repeatingTask.getStartDate())
-                    .append("\nTo: ").append(repeatingTask.getEndDate());
-        }
-
-        // Show dialog
-        AlertDialog.Builder builder = new AlertDialog.Builder(this);
-        builder.setTitle("Task Details");
-        builder.setMessage(message.toString());
-
-        // Add placeholder status buttons (logic to be implemented in section 2.4)
-        builder.setPositiveButton("Mark as Done", (dialog, which) -> {
-            Toast.makeText(this, "Done functionality - To be implemented in section 2.4", Toast.LENGTH_SHORT).show();
-        });
-
-        builder.setNeutralButton("Pause", (dialog, which) -> {
-            Toast.makeText(this, "Pause functionality - To be implemented in section 2.4", Toast.LENGTH_SHORT).show();
-        });
-
-        builder.setNegativeButton("Cancel Task", (dialog, which) -> {
-            Toast.makeText(this, "Cancel functionality - To be implemented in section 2.4", Toast.LENGTH_SHORT).show();
-        });
-
-        builder.create().show();
+    @Override
+    protected void onResume() {
+        super.onResume();
+        // Reload tasks when returning from detail activity (in case status changed)
+        loadTasksForDate(selectedDate);
     }
 }
