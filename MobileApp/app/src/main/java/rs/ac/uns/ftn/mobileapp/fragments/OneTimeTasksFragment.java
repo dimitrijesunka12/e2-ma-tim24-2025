@@ -13,6 +13,8 @@ import androidx.fragment.app.Fragment;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
+import com.google.firebase.auth.FirebaseAuth;
+
 import java.util.ArrayList;
 import java.util.List;
 
@@ -31,11 +33,10 @@ public class OneTimeTasksFragment extends Fragment {
     private RecyclerView recyclerViewTasks;
     private TextView textNoTasks;
     private TaskOccurrenceAdapter adapter;
-
     private TaskService taskService;
     private CategoryService categoryService;
     private List<Category> categories;
-
+    private FirebaseAuth firebaseAuth;
     private static final int USER_ID = 1;
 
     @Nullable
@@ -48,7 +49,7 @@ public class OneTimeTasksFragment extends Fragment {
 
         taskService = new TaskService(getContext());
         categoryService = new CategoryService(getContext());
-
+        firebaseAuth = FirebaseAuth.getInstance();
         categories = categoryService.getAllCategories();
 
         setupRecyclerView();
@@ -64,7 +65,8 @@ public class OneTimeTasksFragment extends Fragment {
     }
 
     private void loadTasks() {
-        List<Task> allTasks = taskService.getTasksByUserId(USER_ID);
+        String uid = firebaseAuth.getCurrentUser().getUid();
+        List<Task> allTasks = taskService.getTasksByUserId(uid);
         List<Task> oneTimeTasks = new ArrayList<>();
         List<TaskOccurrence> occurrences = new ArrayList<>();
 

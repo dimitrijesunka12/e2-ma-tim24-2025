@@ -169,16 +169,41 @@ public class LoginActivity extends AppCompatActivity {
 
     private void updateVerificationStatusAndLogin(FirebaseUser firebaseUser) {
         // Called when email IS verified
-        // Update verification status in Firestore
-        firestoreUserRepository.updateEmailVerificationStatus(
-            firebaseUser.getUid(),
-            true
-        );
+        // Get user from Firestore to update active days
+        firestoreUserRepository.getUserByFirebaseUid(firebaseUser.getUid(),
+                new FirestoreUserRepository.OnUserFetchedListener() {
+                    @Override
+                    public void onSuccess(rs.ac.uns.ftn.mobileapp.models.User user) {
+                        // Update verification status
+                        firestoreUserRepository.updateEmailVerificationStatus(
+                                firebaseUser.getUid(),
+                                true
+                        );
 
-        // Login successful
-        saveLoginState(firebaseUser.getUid());
-        setLoading(false);
-        navigateToMain();
+                        // Update active days count
+                        user.updateActiveDays();
+
+                        // Save updated user back to Firestore
+                        firestoreUserRepository.updateUserActiveDays(
+                                firebaseUser.getUid(),
+                                user.getActiveDaysCount(),
+                                user.getLastActiveDate()
+                        );
+
+                        // Login successful
+                        saveLoginState(firebaseUser.getUid());
+                        setLoading(false);
+                        navigateToMain();
+                    }
+
+                    @Override
+                    public void onFailure(Exception e) {
+                        // If we can't fetch user, still allow login but don't update active days
+                        setLoading(false);
+                        saveLoginState(firebaseUser.getUid());
+                        navigateToMain();
+                    }
+                });
     }
 
     private void showEmailNotVerifiedDialog(FirebaseUser firebaseUser) {

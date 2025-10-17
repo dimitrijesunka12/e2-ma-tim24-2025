@@ -1,16 +1,29 @@
 package rs.ac.uns.ftn.mobileapp.activities;
 
+import android.graphics.Color;
 import android.os.Bundle;
 import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.appcompat.app.AppCompatActivity;
 
+import com.github.mikephil.charting.charts.BarChart;
+import com.github.mikephil.charting.components.XAxis;
+import com.github.mikephil.charting.data.BarData;
+import com.github.mikephil.charting.data.BarDataSet;
+import com.github.mikephil.charting.data.BarEntry;
+import com.github.mikephil.charting.formatter.IndexAxisValueFormatter;
+import com.github.mikephil.charting.formatter.ValueFormatter;
 import com.google.firebase.auth.FirebaseAuth;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
 
 import rs.ac.uns.ftn.mobileapp.R;
 import rs.ac.uns.ftn.mobileapp.models.User;
 import rs.ac.uns.ftn.mobileapp.repositories.FirestoreUserRepository;
+import rs.ac.uns.ftn.mobileapp.repositories.TaskOccurrenceRepository;
 
 /**
  * Activity for displaying user statistics according to specification section 1.4
@@ -34,10 +47,12 @@ public class StatisticsActivity extends AppCompatActivity {
     private TextView currentStreakTextView;
     private TextView longestStreakTextView;
     private TextView totalXpTextView;
+    private BarChart categoryBarChart;
 
-    // Firebase
+    // Firebase and Repositories
     private FirebaseAuth firebaseAuth;
     private FirestoreUserRepository firestoreUserRepository;
+    private TaskOccurrenceRepository taskOccurrenceRepository;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -47,6 +62,7 @@ public class StatisticsActivity extends AppCompatActivity {
         initializeViews();
         firebaseAuth = FirebaseAuth.getInstance();
         firestoreUserRepository = new FirestoreUserRepository();
+        taskOccurrenceRepository = new TaskOccurrenceRepository(this);
 
         loadUserStatistics();
     }
@@ -56,6 +72,7 @@ public class StatisticsActivity extends AppCompatActivity {
         currentStreakTextView = findViewById(R.id.currentStreakTextView);
         longestStreakTextView = findViewById(R.id.longestStreakTextView);
         totalXpTextView = findViewById(R.id.totalXpTextView);
+        categoryBarChart = findViewById(R.id.categoryBarChart);
     }
 
     private void loadUserStatistics() {
@@ -84,8 +101,90 @@ public class StatisticsActivity extends AppCompatActivity {
         longestStreakTextView.setText(String.valueOf(user.getLongestTaskStreak()));
         totalXpTextView.setText(String.valueOf(user.getExperiencePoints()));
 
-        // Note: Additional statistics (task counts, category breakdown, missions, etc.)
-        // will be calculated by querying the database when Student 2 implements
-        // tasks and missions. Those queries will go here in the future.
+        // Load and display completed tasks by category bar chart
+        loadCategoryBarChart(user);
+    }
+
+    /**
+     * Loads and displays bar chart showing completed tasks grouped by category
+     * Implements specification section 1.4: "Broj završenih zadataka po kategoriji – prikazano bar grafom"
+     */
+    private void loadCategoryBarChart(User user) {
+        // Get completed tasks count by category from database using firebase UID
+        Map<String, Integer> categoryData = taskOccurrenceRepository.getCompletedTasksByCategory(user.getFirebaseUid());
+
+        if (categoryData.isEmpty()) {
+            // No data available - show empty chart with message
+            categoryBarChart.setNoDataText("Nema završenih zadataka po kategorijama");
+            categoryBarChart.setNoDataTextColor(Color.GRAY);
+            categoryBarChart.invalidate();
+            return;
+        }
+
+        // Prepare data for bar chart
+        List<BarEntry> entries = new ArrayList<>();
+        List<String> categoryLabels = new ArrayList<>();
+        int index = 0;
+
+        for (Map.Entry<String, Integer> entry : categoryData.entrySet()) {
+            entries.add(new BarEntry(index, entry.getValue()));
+            categoryLabels.add(entry.getKey());
+            index++;
+        }
+
+        // Create bar data set
+        BarDataSet dataSet = new BarDataSet(entries, "Broj završenih zadataka");
+
+        // Customize bar colors - use different colors for visual appeal
+        int[] colors = {
+                Color.rgb(76, 175, 80),   // Green
+                Color.rgb(33, 150, 243),  // Blue
+                Color.rgb(255, 152, 0),   // Orange
+                Color.rgb(156, 39, 176),  // Purple
+                Color.rgb(244, 67, 54),   // Red
+                Color.rgb(0, 188, 212),   // Cyan
+                Color.rgb(255, 235, 59)   // Yellow
+        };
+        dataSet.setColors(colors);
+        dataSet.setValueTextSize(12f);
+        dataSet.setValueTextColor(Color.BLACK);
+
+        // Format values to show integers only
+        dataSet.setValueFormatter(new ValueFormatter() {
+            @Override
+            public String getFormattedValue(float value) {
+                return String.valueOf((int) value);
+            }
+        });
+
+        // Create bar data
+        BarData barData = new BarData(dataSet);
+        barData.setBarWidth(0.8f);
+
+        // Configure chart
+        categoryBarChart.setData(barData);
+        categoryBarChart.getDescription().setEnabled(false);
+        categoryBarChart.setFitBars(true);
+        categoryBarChart.animateY(1000);
+        categoryBarChart.getLegend().setEnabled(false);
+
+        // Configure X axis (category labels)
+        XAxis xAxis = categoryBarChart.getXAxis();
+        xAxis.setValueFormatter(new IndexAxisValueFormatter(categoryLabels));
+        xAxis.setPosition(XAxis.XAxisPosition.BOTTOM);
+        xAxis.setGranularity(1f);
+        xAxis.setGranularityEnabled(true);
+        xAxis.setDrawGridLines(false);
+        xAxis.setTextSize(10f);
+        xAxis.setLabelRotationAngle(-45f); // Rotate labels for better readability
+
+        // Configure Y axis (task count)
+        categoryBarChart.getAxisLeft().setAxisMinimum(0f);
+        categoryBarChart.getAxisLeft().setGranularity(1f);
+        categoryBarChart.getAxisLeft().setTextSize(10f);
+        categoryBarChart.getAxisRight().setEnabled(false);
+
+        // Refresh chart
+        categoryBarChart.invalidate();
     }
 }

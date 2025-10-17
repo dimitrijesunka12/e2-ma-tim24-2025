@@ -9,7 +9,7 @@ import rs.ac.uns.ftn.mobileapp.enums.TaskImportance;
 public abstract class Task {
     protected int id;
     protected int categoryId;
-    protected int userId;
+    protected String firebaseUid;  // Changed from userId (int)
 
     protected String name;
     protected String description;
@@ -19,25 +19,25 @@ public abstract class Task {
     protected LocalTime executionTime;
     protected LocalDate deletedDate;  // Date when task was logically deleted
 
-    public Task(String name, int categoryId, int userId, String description,
+    public Task(String name, int categoryId, String firebaseUid, String description,
                 TaskDifficulty difficulty, TaskImportance importance,
                 LocalTime executionTime) {
         this.name = name;
         this.description = description;
         this.categoryId = categoryId;
-        this.userId = userId;
+        this.firebaseUid = firebaseUid;
         this.difficulty = difficulty;
         this.importance = importance;
         this.totalXP = difficulty.getXp() + importance.getXp();
         this.executionTime = executionTime;
     }
 
-    public int getUserId() {
-        return userId;
+    public String getFirebaseUid() {
+        return firebaseUid;
     }
 
-    public void setUserId(int userId) {
-        this.userId = userId;
+    public void setFirebaseUid(String firebaseUid) {
+        this.firebaseUid = firebaseUid;
     }
 
     public String getName() {

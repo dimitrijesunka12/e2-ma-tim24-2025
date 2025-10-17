@@ -19,6 +19,8 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
 
+import com.google.firebase.auth.FirebaseAuth;
+
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.ArrayList;
@@ -51,9 +53,7 @@ public class AddTaskFragment extends Fragment {
     private List<Category> categories;
     private LocalDate startDate, endDate;
     private LocalTime executionTime;
-
-    // Hardcoded user ID for now (replace with actual user ID from auth)
-    private static final int USER_ID = 1;
+    private FirebaseAuth firebaseAuth;
 
     @Nullable
     @Override
@@ -63,6 +63,7 @@ public class AddTaskFragment extends Fragment {
         // Initialize services
         categoryService = new CategoryService(getContext());
         taskService = new TaskService(getContext());
+        firebaseAuth = FirebaseAuth.getInstance();
 
         // Initialize views
         initializeViews(view);
@@ -268,14 +269,20 @@ public class AddTaskFragment extends Fragment {
                 return;
             }
 
+            // Get current user's Firebase UID
+            String firebaseUid = firebaseAuth.getCurrentUser().getUid();
+
             // Create repeating task
-            RepeatingTask task = new RepeatingTask(name, selectedCategory.getId(), USER_ID, description,
+            RepeatingTask task = new RepeatingTask(name, selectedCategory.getId(), firebaseUid, description,
                     difficulty, importance, executionTime, interval, unit, startDate, endDate);
 
             taskId = taskService.createRepeatingTask(task);
         } else {
+            // Get current user's Firebase UID
+            String firebaseUid = firebaseAuth.getCurrentUser().getUid();
+
             // Create one-time task
-            OneTimeTask task = new OneTimeTask(name, selectedCategory.getId(), USER_ID, description,
+            OneTimeTask task = new OneTimeTask(name, selectedCategory.getId(), firebaseUid, description,
                     difficulty, importance, executionTime);
 
             taskId = taskService.createOneTimeTask(task);

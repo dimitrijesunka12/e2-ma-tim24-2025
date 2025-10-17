@@ -10,6 +10,8 @@ import androidx.appcompat.app.AppCompatActivity;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
+import com.google.firebase.auth.FirebaseAuth;
+
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
@@ -31,12 +33,11 @@ public class CalendarActivity extends AppCompatActivity {
 
     private TaskService taskService;
     private CategoryService categoryService;
+    private FirebaseAuth firebaseAuth;
 
     private LocalDate selectedDate;
     private List<Category> categories;
-
-    // Hardcoded user ID for now
-    private static final int USER_ID = 1;
+    private String currentUserFirebaseUid;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -46,6 +47,8 @@ public class CalendarActivity extends AppCompatActivity {
         // Initialize services
         taskService = new TaskService(this);
         categoryService = new CategoryService(this);
+        firebaseAuth = FirebaseAuth.getInstance();
+        currentUserFirebaseUid = firebaseAuth.getCurrentUser().getUid();
 
         // Initialize views
         calendarView = findViewById(R.id.calendar_view);
@@ -97,7 +100,7 @@ public class CalendarActivity extends AppCompatActivity {
 
         for (TaskOccurrence occurrence : occurrences) {
             Task task = taskService.getTaskById(occurrence.getTaskId());
-            if (task != null && task.getUserId() == USER_ID) {
+            if (task != null && task.getFirebaseUid().equals(currentUserFirebaseUid)) {
                 // Check if task is deleted and filter accordingly
                 if (task.getDeletedDate() != null) {
                     // For deleted tasks, only show occurrences before deletedDate

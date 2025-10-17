@@ -9,7 +9,7 @@ public class DatabaseHelper extends SQLiteOpenHelper {
 
     // Database name and version
     public static final String DATABASE_NAME = "mobileapp.db";
-    public static final int DATABASE_VERSION = 6;
+    public static final int DATABASE_VERSION = 7;  // Incremented for firebase_uid migration
 
     // Table names
     public static final String TABLE_USERS = "users";
@@ -32,7 +32,7 @@ public class DatabaseHelper extends SQLiteOpenHelper {
 
     // Tasks table columns
     public static final String COLUMN_CATEGORY_ID = "category_id";
-    public static final String COLUMN_USER_ID = "user_id";
+    public static final String COLUMN_FIREBASE_UID_TASK = "firebase_uid";  // Changed from user_id
     public static final String COLUMN_DESCRIPTION = "description";
     public static final String COLUMN_DIFFICULTY = "difficulty";
     public static final String COLUMN_IMPORTANCE = "importance";
@@ -73,7 +73,7 @@ public class DatabaseHelper extends SQLiteOpenHelper {
             "CREATE TABLE " + TABLE_TASKS + " (" +
                     COLUMN_ID + " INTEGER PRIMARY KEY AUTOINCREMENT, " +
                     COLUMN_CATEGORY_ID + " INTEGER NOT NULL, " +
-                    COLUMN_USER_ID + " INTEGER NOT NULL, " +
+                    COLUMN_FIREBASE_UID_TASK + " TEXT NOT NULL, " +
                     COLUMN_NAME + " TEXT NOT NULL, " +
                     COLUMN_DESCRIPTION + " TEXT, " +
                     COLUMN_DIFFICULTY + " TEXT NOT NULL, " +

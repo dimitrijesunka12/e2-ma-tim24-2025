@@ -13,11 +13,11 @@ public class RepeatingTask extends Task {
     private LocalDate startDate;
     private LocalDate endDate;
 
-    public RepeatingTask(String name, int categoryId, int userId, String description,
+    public RepeatingTask(String name, int categoryId, String firebaseUid, String description,
                          TaskDifficulty difficulty, TaskImportance importance,
                          LocalTime executionTime, int repeatInterval, RepeatUnit repeatUnit,
                          LocalDate startDate, LocalDate endDate) {
-        super(name, categoryId, userId, description, difficulty, importance, executionTime);
+        super(name, categoryId, firebaseUid, description, difficulty, importance, executionTime);
         this.repeatInterval = repeatInterval;
         this.repeatUnit = repeatUnit;
         this.startDate = startDate;

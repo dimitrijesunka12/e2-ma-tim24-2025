@@ -57,7 +57,7 @@ public class TaskRepository {
     private ContentValues createBaseContentValues(Task task) {
         ContentValues values = new ContentValues();
         values.put(DatabaseHelper.COLUMN_CATEGORY_ID, task.getCategoryId());
-        values.put(DatabaseHelper.COLUMN_USER_ID, task.getUserId());
+        values.put(DatabaseHelper.COLUMN_FIREBASE_UID_TASK, task.getFirebaseUid());
         values.put(DatabaseHelper.COLUMN_NAME, task.getName());
         values.put(DatabaseHelper.COLUMN_DESCRIPTION, task.getDescription());
         values.put(DatabaseHelper.COLUMN_DIFFICULTY, task.getDifficulty().name());
@@ -128,16 +128,16 @@ public class TaskRepository {
         return task;
     }
 
-    // Read by user ID
-    public List<Task> getByUserId(int userId) {
+    // Read by firebase UID
+    public List<Task> getByFirebaseUid(String firebaseUid) {
         List<Task> tasks = new ArrayList<>();
         SQLiteDatabase db = dbHelper.getReadableDatabase();
 
         Cursor cursor = db.query(
                 DatabaseHelper.TABLE_TASKS,
                 null,
-                DatabaseHelper.COLUMN_USER_ID + " = ?",
-                new String[]{String.valueOf(userId)},
+                DatabaseHelper.COLUMN_FIREBASE_UID_TASK + " = ?",
+                new String[]{firebaseUid},
                 null,
                 null,
                 null
@@ -190,7 +190,7 @@ public class TaskRepository {
     private Task cursorToTask(Cursor cursor) {
         int id = cursor.getInt(cursor.getColumnIndexOrThrow(DatabaseHelper.COLUMN_ID));
         int categoryId = cursor.getInt(cursor.getColumnIndexOrThrow(DatabaseHelper.COLUMN_CATEGORY_ID));
-        int userId = cursor.getInt(cursor.getColumnIndexOrThrow(DatabaseHelper.COLUMN_USER_ID));
+        String firebaseUid = cursor.getString(cursor.getColumnIndexOrThrow(DatabaseHelper.COLUMN_FIREBASE_UID_TASK));
         String name = cursor.getString(cursor.getColumnIndexOrThrow(DatabaseHelper.COLUMN_NAME));
         String description = cursor.getString(cursor.getColumnIndexOrThrow(DatabaseHelper.COLUMN_DESCRIPTION));
         TaskDifficulty difficulty = TaskDifficulty.valueOf(cursor.getString(cursor.getColumnIndexOrThrow(DatabaseHelper.COLUMN_DIFFICULTY)));
@@ -201,14 +201,14 @@ public class TaskRepository {
         Task task;
 
         if (TASK_TYPE_ONE_TIME.equals(taskType)) {
-            task = new OneTimeTask(name, categoryId, userId, description, difficulty, importance, executionTime);
+            task = new OneTimeTask(name, categoryId, firebaseUid, description, difficulty, importance, executionTime);
         } else if (TASK_TYPE_REPEATING.equals(taskType)) {
             int repeatInterval = cursor.getInt(cursor.getColumnIndexOrThrow(DatabaseHelper.COLUMN_REPEAT_INTERVAL));
             RepeatUnit repeatUnit = RepeatUnit.valueOf(cursor.getString(cursor.getColumnIndexOrThrow(DatabaseHelper.COLUMN_REPEAT_UNIT)));
             LocalDate startDate = LocalDate.parse(cursor.getString(cursor.getColumnIndexOrThrow(DatabaseHelper.COLUMN_START_DATE)));
             LocalDate endDate = LocalDate.parse(cursor.getString(cursor.getColumnIndexOrThrow(DatabaseHelper.COLUMN_END_DATE)));
 
-            task = new RepeatingTask(name, categoryId, userId, description, difficulty, importance, executionTime,
+            task = new RepeatingTask(name, categoryId, firebaseUid, description, difficulty, importance, executionTime,
                     repeatInterval, repeatUnit, startDate, endDate);
         } else {
             return null; // Unknown task type

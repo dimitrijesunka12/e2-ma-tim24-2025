@@ -261,6 +261,35 @@ public class TaskOccurrenceRepository {
         return rowsDeleted;
     }
 
+    // Get completed tasks count by category for a specific user (by firebase UID)
+    public java.util.Map<String, Integer> getCompletedTasksByCategory(String firebaseUid) {
+        java.util.Map<String, Integer> categoryTaskCounts = new java.util.HashMap<>();
+        SQLiteDatabase db = dbHelper.getReadableDatabase();
+
+        // SQL query to JOIN task_occurrences, tasks, and categories
+        // Count only DONE occurrences for tasks belonging to the user
+        String query = "SELECT c." + DatabaseHelper.COLUMN_NAME + ", COUNT(*) as count " +
+                "FROM " + DatabaseHelper.TABLE_TASK_OCCURRENCES + " toc " +
+                "INNER JOIN " + DatabaseHelper.TABLE_TASKS + " t ON toc." + DatabaseHelper.COLUMN_TASK_ID + " = t." + DatabaseHelper.COLUMN_ID +
+                " INNER JOIN " + DatabaseHelper.TABLE_CATEGORIES + " c ON t." + DatabaseHelper.COLUMN_CATEGORY_ID + " = c." + DatabaseHelper.COLUMN_ID +
+                " WHERE toc." + DatabaseHelper.COLUMN_STATUS + " = ? AND t." + DatabaseHelper.COLUMN_FIREBASE_UID_TASK + " = ?" +
+                " GROUP BY c." + DatabaseHelper.COLUMN_NAME;
+
+        Cursor cursor = db.rawQuery(query, new String[]{TaskStatus.DONE.name(), firebaseUid});
+
+        if (cursor.moveToFirst()) {
+            do {
+                String categoryName = cursor.getString(0);
+                int count = cursor.getInt(1);
+                categoryTaskCounts.put(categoryName, count);
+            } while (cursor.moveToNext());
+        }
+
+        cursor.close();
+        db.close();
+        return categoryTaskCounts;
+    }
+
     // Helper method to convert Cursor to TaskOccurrence
     private TaskOccurrence cursorToOccurrence(Cursor cursor) {
         int occurrenceId = cursor.getInt(cursor.getColumnIndexOrThrow(DatabaseHelper.COLUMN_OCCURRENCE_ID));
