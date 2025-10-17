@@ -30,6 +30,7 @@ public class User {
     private Long lastActiveDate; // Timestamp poslednjeg aktivnog dana (YYYYMMDD format)
     private int longestTaskStreak; // Najduži niz uspešno urađenih zadataka
     private int currentTaskStreak; // Trenutni niz uspešno urađenih zadataka
+    private Long lastTaskCompletedDate; // Timestamp poslednjeg urađenog taska
 
     public User() {
     }
@@ -69,6 +70,7 @@ public class User {
         this.lastActiveDate = null;
         this.longestTaskStreak = 0;
         this.currentTaskStreak = 0;
+        this.lastTaskCompletedDate = null;
     }
 
     public Long getId() {
@@ -255,6 +257,14 @@ public class User {
         this.currentTaskStreak = currentTaskStreak;
     }
 
+    public Long getLastTaskCompletedDate() {
+        return lastTaskCompletedDate;
+    }
+
+    public void setLastTaskCompletedDate(Long lastTaskCompletedDate) {
+        this.lastTaskCompletedDate = lastTaskCompletedDate;
+    }
+
     // Helper methods for active days tracking
 
     /**
@@ -328,5 +338,44 @@ public class User {
 
         return cal1.get(Calendar.YEAR) == cal2.get(Calendar.YEAR) &&
                cal1.get(Calendar.DAY_OF_YEAR) == cal2.get(Calendar.DAY_OF_YEAR);
+    }
+
+    // Helper methods for task streak tracking
+
+    /**
+     * Updates the task streak based on completing a task
+     * Should be called every time a task is marked as DONE
+     *
+     * Logic:
+     * - If first time: set current streak to 1
+     * - If same day: do nothing (already counted today)
+     * - If next consecutive day (yesterday): increment current streak
+     * - If gap in days: reset current streak to 1
+     * - Update longest streak if current streak exceeds it
+     */
+    public void updateTaskStreak() {
+        Long today = getTodayTimestamp();
+
+        if (lastTaskCompletedDate == null) {
+            // First time completing a task
+            currentTaskStreak = 1;
+            lastTaskCompletedDate = today;
+        } else if (isSameDay(lastTaskCompletedDate, today)) {
+            // Already completed a task today, do nothing
+            // Streak continues, no change needed
+        } else if (isNextDay(lastTaskCompletedDate, today)) {
+            // Completed a task the next consecutive day
+            currentTaskStreak++;
+            lastTaskCompletedDate = today;
+        } else {
+            // There was a gap in task completion, reset the streak
+            currentTaskStreak = 1;
+            lastTaskCompletedDate = today;
+        }
+
+        // Update longest streak if current exceeds it
+        if (currentTaskStreak > longestTaskStreak) {
+            longestTaskStreak = currentTaskStreak;
+        }
     }
 }

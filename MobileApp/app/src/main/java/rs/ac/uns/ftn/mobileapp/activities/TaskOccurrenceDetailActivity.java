@@ -298,7 +298,9 @@ public class TaskOccurrenceDetailActivity extends AppCompatActivity {
         // Mark as Done
         buttonMarkDone.setOnClickListener(v -> {
             // First, update the status to DONE
-            int result = taskService.updateOccurrenceStatus(occurrence.getOccurrenceId(), TaskStatus.DONE);
+            // Update occurrence status and user's task streak
+            //int result = taskService.updateOccurrenceStatus(occurrence.getOccurrenceId(), TaskStatus.DONE);
+            int result = taskService.updateOccurrenceStatusAndStreak(occurrence.getOccurrenceId(), TaskStatus.DONE, task.getFirebaseUid());
             if (result > 0) {
                 occurrence.setStatus(TaskStatus.DONE);
 
