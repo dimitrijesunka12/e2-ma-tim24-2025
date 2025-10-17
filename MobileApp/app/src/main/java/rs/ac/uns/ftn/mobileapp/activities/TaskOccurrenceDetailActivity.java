@@ -290,14 +290,11 @@ public class TaskOccurrenceDetailActivity extends AppCompatActivity {
     private void setupButtonListeners() {
         // Mark as Done
         buttonMarkDone.setOnClickListener(v -> {
-            int result = taskService.updateOccurrenceStatus(occurrence.getOccurrenceId(), TaskStatus.DONE);
-            if (result > 0) {
-                occurrence.setStatus(TaskStatus.DONE);
-                Toast.makeText(this, "Task marked as done!", Toast.LENGTH_SHORT).show();
-                displayOccurrenceDetails(); // Refresh display
-            } else {
-                Toast.makeText(this, "Failed to update status", Toast.LENGTH_SHORT).show();
-            }
+            // Update occurrence status and user's task streak
+            taskService.updateOccurrenceStatusAndStreak(occurrence.getOccurrenceId(), TaskStatus.DONE, task.getFirebaseUid());
+            occurrence.setStatus(TaskStatus.DONE);
+            Toast.makeText(this, "Task marked as done!", Toast.LENGTH_SHORT).show();
+            displayOccurrenceDetails(); // Refresh display
         });
 
         // Mark as Paused OR Reactivate (if already paused)

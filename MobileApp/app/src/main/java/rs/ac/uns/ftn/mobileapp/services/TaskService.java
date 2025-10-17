@@ -10,6 +10,8 @@ import rs.ac.uns.ftn.mobileapp.models.OneTimeTask;
 import rs.ac.uns.ftn.mobileapp.models.RepeatingTask;
 import rs.ac.uns.ftn.mobileapp.models.Task;
 import rs.ac.uns.ftn.mobileapp.models.TaskOccurrence;
+import rs.ac.uns.ftn.mobileapp.models.User;
+import rs.ac.uns.ftn.mobileapp.repositories.FirestoreUserRepository;
 import rs.ac.uns.ftn.mobileapp.repositories.TaskOccurrenceRepository;
 import rs.ac.uns.ftn.mobileapp.repositories.TaskRepository;
 
@@ -20,10 +22,12 @@ import rs.ac.uns.ftn.mobileapp.repositories.TaskRepository;
 public class TaskService {
     private TaskRepository taskRepository;
     private TaskOccurrenceRepository occurrenceRepository;
+    private FirestoreUserRepository firestoreUserRepository;
 
     public TaskService(Context context) {
         this.taskRepository = new TaskRepository(context);
         this.occurrenceRepository = new TaskOccurrenceRepository(context);
+        this.firestoreUserRepository = new FirestoreUserRepository();
     }
 
     /**
@@ -203,6 +207,61 @@ public class TaskService {
      */
     public int updateOccurrenceStatus(int occurrenceId, TaskStatus status) {
         return occurrenceRepository.updateStatus(occurrenceId, status);
+    }
+
+    /**
+     * Update occurrence status and update user's task streak if marking as DONE
+     * @param occurrenceId Occurrence ID
+     * @param status New status
+     * @param firebaseUid User's Firebase UID (required for streak update)
+     */
+    public void updateOccurrenceStatusAndStreak(int occurrenceId, TaskStatus status, String firebaseUid) {
+        // Update the occurrence status
+        int result = occurrenceRepository.updateStatus(occurrenceId, status);
+
+        if (result > 0 && status == TaskStatus.DONE) {
+            // If successfully marked as DONE, update user's task streak
+            updateUserTaskStreak(firebaseUid);
+        }
+    }
+
+    /**
+     * Updates user's task streak in Firestore when a task is completed
+     * @param firebaseUid User's Firebase UID
+     */
+    private void updateUserTaskStreak(String firebaseUid) {
+        // Fetch user from Firestore
+        firestoreUserRepository.getUserByFirebaseUid(firebaseUid, new FirestoreUserRepository.OnUserFetchedListener() {
+            @Override
+            public void onSuccess(User user) {
+                // Update the streak using User's built-in logic
+                user.updateTaskStreak();
+
+                // Save updated streak back to Firestore
+                firestoreUserRepository.updateUserTaskStreak(
+                        firebaseUid,
+                        user.getCurrentTaskStreak(),
+                        user.getLongestTaskStreak(),
+                        user.getLastTaskCompletedDate(),
+                        new FirestoreUserRepository.OnUserUpdatedListener() {
+                            @Override
+                            public void onSuccess() {
+                                android.util.Log.d("TaskService", "Task streak updated successfully - Current: " + user.getCurrentTaskStreak() + ", Longest: " + user.getLongestTaskStreak());
+                            }
+
+                            @Override
+                            public void onFailure(Exception e) {
+                                android.util.Log.e("TaskService", "Failed to update task streak", e);
+                            }
+                        }
+                );
+            }
+
+            @Override
+            public void onFailure(Exception e) {
+                android.util.Log.e("TaskService", "Failed to fetch user for streak update", e);
+            }
+        });
     }
 
     /**

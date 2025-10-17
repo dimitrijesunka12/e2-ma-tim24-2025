@@ -189,6 +189,7 @@ public class FirestoreUserRepository {
         user.setLastActiveDate(doc.contains("lastActiveDate") ? doc.getLong("lastActiveDate") : null);
         user.setLongestTaskStreak(doc.contains("longestTaskStreak") ? doc.getLong("longestTaskStreak").intValue() : 0);
         user.setCurrentTaskStreak(doc.contains("currentTaskStreak") ? doc.getLong("currentTaskStreak").intValue() : 0);
+        user.setLastTaskCompletedDate(doc.contains("lastTaskCompletedDate") ? doc.getLong("lastTaskCompletedDate") : null);
 
         return user;
     }
@@ -206,5 +207,31 @@ public class FirestoreUserRepository {
                 .update(updates)
                 .addOnSuccessListener(aVoid -> Log.d(TAG, "Active days updated: " + activeDaysCount))
                 .addOnFailureListener(e -> Log.e(TAG, "Error updating active days", e));
+    }
+
+    /**
+     * Updates user's task streak statistics in Firestore
+     */
+    public void updateUserTaskStreak(String firebaseUid, int currentTaskStreak, int longestTaskStreak, Long lastTaskCompletedDate, OnUserUpdatedListener listener) {
+        Map<String, Object> updates = new HashMap<>();
+        updates.put("currentTaskStreak", currentTaskStreak);
+        updates.put("longestTaskStreak", longestTaskStreak);
+        updates.put("lastTaskCompletedDate", lastTaskCompletedDate);
+
+        db.collection(COLLECTION_USERS)
+                .document(firebaseUid)
+                .update(updates)
+                .addOnSuccessListener(aVoid -> {
+                    Log.d(TAG, "Task streak updated - Current: " + currentTaskStreak + ", Longest: " + longestTaskStreak);
+                    if (listener != null) {
+                        listener.onSuccess();
+                    }
+                })
+                .addOnFailureListener(e -> {
+                    Log.e(TAG, "Error updating task streak", e);
+                    if (listener != null) {
+                        listener.onFailure(e);
+                    }
+                });
     }
 }
