@@ -32,6 +32,7 @@ public class EditTaskActivity extends AppCompatActivity {
     private TaskService taskService;
     private CategoryService categoryService;
     private Task task;
+    private Integer occurrenceId; // ID of the occurrence that triggered the edit (if any)
 
     // Read-only info views
     private TextView textTaskType;
@@ -72,6 +73,12 @@ public class EditTaskActivity extends AppCompatActivity {
             Toast.makeText(this, "Error: Task ID not found", Toast.LENGTH_SHORT).show();
             finish();
             return;
+        }
+
+        // Get occurrence ID from intent (if coming from TaskOccurrenceDetailActivity)
+        occurrenceId = getIntent().getIntExtra("OCCURRENCE_ID", -1);
+        if (occurrenceId == -1) {
+            occurrenceId = null; // No specific occurrence
         }
 
         // Load task
@@ -115,11 +122,6 @@ public class EditTaskActivity extends AppCompatActivity {
     }
 
     private boolean canEditTask() {
-        // Check if task is deleted
-        if (task.getDeletedDate() != null) {
-            return false;
-        }
-
         // For repeating tasks, check if there are future occurrences
         if (task instanceof RepeatingTask) {
             RepeatingTask repeatingTask = (RepeatingTask) task;
@@ -149,9 +151,7 @@ public class EditTaskActivity extends AppCompatActivity {
 
     private void showTaskNotEditableDialog() {
         String message;
-        if (task.getDeletedDate() != null) {
-            message = "This task has been deleted and cannot be edited.";
-        } else if (task instanceof RepeatingTask) {
+        if (task instanceof RepeatingTask) {
             message = "This repeating task has no future occurrences and cannot be edited.";
         } else {
             // Check if one-time task is completed
@@ -215,9 +215,8 @@ public class EditTaskActivity extends AppCompatActivity {
         String categoryName = (category != null) ? category.getName() : "Unknown";
         textTaskCategory.setText("Category: " + categoryName);
 
-        // Show deleted status if applicable
-        String statusText = (task.getDeletedDate() != null) ? "Deleted" : "Active";
-        textTaskStatus.setText("Status: " + statusText);
+        // Show status
+        textTaskStatus.setText("Status: Active");
 
         // Show warning for repeating tasks
         if (task instanceof RepeatingTask) {
@@ -359,7 +358,18 @@ public class EditTaskActivity extends AppCompatActivity {
     }
 
     private void deleteTask() {
-        int result = taskService.deleteTask(task.getId());
+        // Determine the "from date" for deletion
+        LocalDate fromDate = LocalDate.now();
+        if (occurrenceId != null) {
+            // Get the scheduled date of the occurrence that was clicked
+            rs.ac.uns.ftn.mobileapp.models.TaskOccurrence occurrence =
+                    taskService.getOccurrenceById(occurrenceId);
+            if (occurrence != null) {
+                fromDate = occurrence.getOccurrenceDate();
+            }
+        }
+
+        int result = taskService.deleteTask(task.getId(), fromDate);
         if (result == -1) {
             Toast.makeText(this, "Cannot delete tasks where all occurrences are completed", Toast.LENGTH_SHORT).show();
         } else if (result > 0) {

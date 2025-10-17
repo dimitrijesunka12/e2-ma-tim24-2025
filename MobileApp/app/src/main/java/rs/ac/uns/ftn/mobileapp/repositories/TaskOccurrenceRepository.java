@@ -261,6 +261,35 @@ public class TaskOccurrenceRepository {
         return rowsDeleted;
     }
 
+    // Delete occurrences from fromDate onwards that are ACTIVE or PAUSED
+    // Keeps:
+    // - ALL occurrences before fromDate (any status)
+    // - ALL occurrences with status DONE/NOT_DONE/CANCELED (past or future)
+    public int deleteDeletableOccurrencesByTaskId(int taskId, LocalDate fromDate) {
+        SQLiteDatabase db = dbHelper.getWritableDatabase();
+
+        // Delete occurrences that are:
+        // - From fromDate onwards (>= fromDate) AND
+        // - Status is NOT in DONE/NOT_DONE/CANCELED (i.e., ACTIVE or PAUSED)
+        String whereClause = DatabaseHelper.COLUMN_TASK_ID + " = ? AND " +
+                DatabaseHelper.COLUMN_OCCURRENCE_DATE + " >= ? AND " +
+                DatabaseHelper.COLUMN_STATUS + " NOT IN (?, ?, ?)";
+
+        int rowsDeleted = db.delete(
+                DatabaseHelper.TABLE_TASK_OCCURRENCES,
+                whereClause,
+                new String[]{
+                    String.valueOf(taskId),
+                    fromDate.toString(),
+                    TaskStatus.DONE.name(),
+                    TaskStatus.NOT_DONE.name(),
+                    TaskStatus.CANCELED.name()
+                }
+        );
+        db.close();
+        return rowsDeleted;
+    }
+
     // Get completed tasks count by category for a specific user (by firebase UID)
     public java.util.Map<String, Integer> getCompletedTasksByCategory(String firebaseUid) {
         java.util.Map<String, Integer> categoryTaskCounts = new java.util.HashMap<>();

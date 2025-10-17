@@ -360,6 +360,7 @@ public class TaskOccurrenceDetailActivity extends AppCompatActivity {
         buttonEditTask.setOnClickListener(v -> {
             Intent intent = new Intent(TaskOccurrenceDetailActivity.this, EditTaskActivity.class);
             intent.putExtra("TASK_ID", task.getId());
+            intent.putExtra("OCCURRENCE_ID", occurrence.getOccurrenceId());
             startActivity(intent);
         });
     }

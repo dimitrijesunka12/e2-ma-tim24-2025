@@ -128,36 +128,77 @@ public class TaskService {
     }
 
     /**
-     * Delete a task (logical deletion)
-     * Sets deletedDate to today
-     * Cannot delete tasks if all occurrences are completed
+     * Delete a task (uses today as the reference date)
      * @param id Task ID to delete
-     * @return Number of rows affected, or -1 if cannot delete
+     * @return Number of rows affected, or -1 if cannot delete (protected status)
      */
     public int deleteTask(int id) {
-        // Get task to check if it can be deleted
+        return deleteTask(id, LocalDate.now());
+    }
+
+    /**
+     * Delete a task from a specific date onwards
+     *
+     * Rules for ONE-TIME tasks:
+     * - Cannot delete if status is DONE/NOT_DONE/CANCELED
+     * - Can delete if status is ACTIVE or PAUSED
+     *
+     * Rules for REPEATING tasks:
+     * - Deletes occurrences from fromDate onwards that are ACTIVE or PAUSED
+     * - Keeps ALL occurrences before fromDate (any status)
+     * - Keeps ALL occurrences with status DONE/NOT_DONE/CANCELED (past or future)
+     * - If no occurrences remain, deletes the task itself
+     * - If occurrences remain (past completed ones), keeps the task
+     *
+     * @param id Task ID to delete
+     * @param fromDate Reference date (occurrences from this date onwards will be deleted if ACTIVE/PAUSED)
+     * @return Number of rows affected, or -1 if cannot delete (protected status)
+     */
+    public int deleteTask(int id, LocalDate fromDate) {
         Task task = taskRepository.getById(id);
         if (task == null) {
             return 0; // Task not found
         }
 
-        // Check if all occurrences are completed (DONE)
-        List<TaskOccurrence> occurrences = occurrenceRepository.getByTaskId(id);
-        boolean allCompleted = true;
-        for (TaskOccurrence occurrence : occurrences) {
-            if (occurrence.getStatus() != TaskStatus.DONE) {
-                allCompleted = false;
-                break;
+        if (task instanceof OneTimeTask) {
+            // For one-time task, check if occurrence has protected status
+            List<TaskOccurrence> occurrences = occurrenceRepository.getByTaskId(id);
+            if (occurrences.isEmpty()) {
+                // No occurrences, just delete the task
+                return taskRepository.delete(id);
             }
+
+            TaskOccurrence occurrence = occurrences.get(0);
+
+            // Cannot delete if status is DONE, NOT_DONE, or CANCELED
+            if (occurrence.getStatus() == TaskStatus.DONE ||
+                occurrence.getStatus() == TaskStatus.NOT_DONE ||
+                occurrence.getStatus() == TaskStatus.CANCELED) {
+                // Cannot delete - occurrence is completed/missed/canceled
+                return -1;
+            }
+
+            // Occurrence can be deleted
+            occurrenceRepository.deleteByTaskId(id);
+            return taskRepository.delete(id);
+
+        } else if (task instanceof RepeatingTask) {
+            // For repeating task, delete occurrences from fromDate onwards that are ACTIVE or PAUSED
+            // Keeps all completed (DONE/NOT_DONE/CANCELED) occurrences and all before fromDate
+            int deletedOccurrences = occurrenceRepository.deleteDeletableOccurrencesByTaskId(id, fromDate);
+
+            // Check if there are any remaining occurrences
+            List<TaskOccurrence> remainingOccurrences = occurrenceRepository.getByTaskId(id);
+            if (remainingOccurrences.isEmpty()) {
+                // No remaining occurrences, delete the task
+                return taskRepository.delete(id);
+            }
+
+            // Task still has some occurrences (completed ones or past ones), keep the task
+            return deletedOccurrences;
         }
 
-        // Cannot delete if all occurrences are completed
-        if (!occurrences.isEmpty() && allCompleted) {
-            return -1; // Return -1 to indicate cannot delete
-        }
-
-        // Perform logical deletion
-        return taskRepository.logicalDelete(id);
+        return 0;
     }
 
     /**
