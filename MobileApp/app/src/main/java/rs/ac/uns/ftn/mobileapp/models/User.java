@@ -24,6 +24,12 @@ public class User {
     private int badgeCount; // Broj bedževa (javno)
     private List<Equipment> equipment; // Lista sve opreme
 
+    // Statistics fields (minimal - rest is calculated from database queries)
+    private int activeDaysCount; // Broj dana aktivnog korišćenja aplikacije (uzastopno)
+    private Long lastActiveDate; // Timestamp poslednjeg aktivnog dana (YYYYMMDD format)
+    private int longestTaskStreak; // Najduži niz uspešno urađenih zadataka
+    private int currentTaskStreak; // Trenutni niz uspešno urađenih zadataka
+
     public User() {
     }
 
@@ -58,6 +64,10 @@ public class User {
         this.coins = 0;
         this.badgeCount = 0;
         this.equipment = new ArrayList<>();
+        this.activeDaysCount = 0;
+        this.lastActiveDate = null;
+        this.longestTaskStreak = 0;
+        this.currentTaskStreak = 0;
     }
 
     public Long getId() {
@@ -210,5 +220,37 @@ public class User {
 
     public void setXpRequiredForNextLevel(int xpRequiredForNextLevel) {
         this.xpRequiredForNextLevel = xpRequiredForNextLevel;
+    }
+
+    public int getActiveDaysCount() {
+        return activeDaysCount;
+    }
+
+    public void setActiveDaysCount(int activeDaysCount) {
+        this.activeDaysCount = activeDaysCount;
+    }
+
+    public Long getLastActiveDate() {
+        return lastActiveDate;
+    }
+
+    public void setLastActiveDate(Long lastActiveDate) {
+        this.lastActiveDate = lastActiveDate;
+    }
+
+    public int getLongestTaskStreak() {
+        return longestTaskStreak;
+    }
+
+    public void setLongestTaskStreak(int longestTaskStreak) {
+        this.longestTaskStreak = longestTaskStreak;
+    }
+
+    public int getCurrentTaskStreak() {
+        return currentTaskStreak;
+    }
+
+    public void setCurrentTaskStreak(int currentTaskStreak) {
+        this.currentTaskStreak = currentTaskStreak;
     }
 }
