@@ -8,12 +8,16 @@ import android.widget.Toast;
 import androidx.appcompat.app.AppCompatActivity;
 
 import com.github.mikephil.charting.charts.BarChart;
+import com.github.mikephil.charting.charts.LineChart;
 import com.github.mikephil.charting.charts.PieChart;
 import com.github.mikephil.charting.components.Legend;
 import com.github.mikephil.charting.components.XAxis;
 import com.github.mikephil.charting.data.BarData;
 import com.github.mikephil.charting.data.BarDataSet;
 import com.github.mikephil.charting.data.BarEntry;
+import com.github.mikephil.charting.data.Entry;
+import com.github.mikephil.charting.data.LineData;
+import com.github.mikephil.charting.data.LineDataSet;
 import com.github.mikephil.charting.data.PieData;
 import com.github.mikephil.charting.data.PieDataSet;
 import com.github.mikephil.charting.data.PieEntry;
@@ -21,6 +25,8 @@ import com.github.mikephil.charting.formatter.IndexAxisValueFormatter;
 import com.github.mikephil.charting.formatter.ValueFormatter;
 import com.google.firebase.auth.FirebaseAuth;
 
+import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -55,6 +61,7 @@ public class StatisticsActivity extends AppCompatActivity {
     private TextView totalXpTextView;
     private BarChart categoryBarChart;
     private PieChart taskStatusPieChart;
+    private LineChart difficultyLineChart;
 
     // Firebase and Repositories
     private FirebaseAuth firebaseAuth;
@@ -81,6 +88,7 @@ public class StatisticsActivity extends AppCompatActivity {
         totalXpTextView = findViewById(R.id.totalXpTextView);
         categoryBarChart = findViewById(R.id.categoryBarChart);
         taskStatusPieChart = findViewById(R.id.taskStatusPieChart);
+        difficultyLineChart = findViewById(R.id.difficultyLineChart);
     }
 
     private void loadUserStatistics() {
@@ -107,13 +115,19 @@ public class StatisticsActivity extends AppCompatActivity {
         activeDaysTextView.setText(String.valueOf(user.getActiveDaysCount()));
         currentStreakTextView.setText(String.valueOf(user.getCurrentTaskStreak()));
         longestStreakTextView.setText(String.valueOf(user.getLongestTaskStreak()));
-        totalXpTextView.setText(String.valueOf(user.getExperiencePoints()));
+
+        // Display XP from last 7 days instead of total XP
+        int xpLast7Days = taskOccurrenceRepository.getXpFromLast7Days(user.getFirebaseUid());
+        totalXpTextView.setText(String.valueOf(xpLast7Days));
 
         // Load and display completed tasks by category bar chart
         loadCategoryBarChart(user);
 
         // Load and display task status donut chart
         loadTaskStatusPieChart(user);
+
+        // Load and display average difficulty line chart
+        loadDifficultyLineChart(user);
     }
 
     /**
@@ -178,6 +192,7 @@ public class StatisticsActivity extends AppCompatActivity {
         categoryBarChart.setFitBars(true);
         categoryBarChart.animateY(1000);
         categoryBarChart.getLegend().setEnabled(false);
+        categoryBarChart.setExtraBottomOffset(20f); // Extra space for rotated labels
 
         // Configure X axis (category labels)
         XAxis xAxis = categoryBarChart.getXAxis();
@@ -188,6 +203,7 @@ public class StatisticsActivity extends AppCompatActivity {
         xAxis.setDrawGridLines(false);
         xAxis.setTextSize(10f);
         xAxis.setLabelRotationAngle(-45f); // Rotate labels for better readability
+        xAxis.setYOffset(10f); // Add offset to prevent label clipping
 
         // Configure Y axis (task count)
         categoryBarChart.getAxisLeft().setAxisMinimum(0f);
@@ -307,5 +323,105 @@ public class StatisticsActivity extends AppCompatActivity {
 
         // Refresh chart
         taskStatusPieChart.invalidate();
+    }
+
+    /**
+     * Loads and displays line chart showing average difficulty XP over last 7 days
+     * Implements specification section 1.4: "Prosečna ocena težine završenih zadataka prikazana line grafom"
+     */
+    private void loadDifficultyLineChart(User user) {
+        // Prepare data for line chart - last 7 days
+        List<Entry> entries = new ArrayList<>();
+        List<String> dateLabels = new ArrayList<>();
+        DateTimeFormatter dateFormatter = DateTimeFormatter.ofPattern("dd.MM");
+
+        // Generate data for last 7 days (from 6 days ago to today)
+        for (int i = 6; i >= 0; i--) {
+            LocalDate date = LocalDate.now().minusDays(i);
+
+            // Get average difficulty XP for this date
+            float avgXP = taskOccurrenceRepository.getAverageDifficultyXpForDate(date, user.getFirebaseUid());
+
+            // Add entry (x = day index from 0 to 6, y = average XP)
+            entries.add(new Entry(6 - i, avgXP));
+
+            // Add date label
+            dateLabels.add(date.format(dateFormatter));
+        }
+
+        // Check if there's any data
+        boolean hasData = false;
+        for (Entry entry : entries) {
+            if (entry.getY() > 0) {
+                hasData = true;
+                break;
+            }
+        }
+
+        if (!hasData) {
+            // No data available - show empty chart with message
+            difficultyLineChart.setNoDataText("Nema podataka za poslednji 7 dana");
+            difficultyLineChart.setNoDataTextColor(Color.GRAY);
+            difficultyLineChart.invalidate();
+            return;
+        }
+
+        // Create line data set
+        LineDataSet dataSet = new LineDataSet(entries, "Prosečan XP težine");
+
+        // Customize line appearance
+        dataSet.setColor(Color.rgb(33, 150, 243));  // Blue line
+        dataSet.setLineWidth(3f);
+        dataSet.setCircleColor(Color.rgb(33, 150, 243));
+        dataSet.setCircleRadius(5f);
+        dataSet.setCircleHoleRadius(2.5f);
+        dataSet.setDrawCircleHole(true);
+        dataSet.setValueTextSize(12f);
+        dataSet.setValueTextColor(Color.BLACK);
+        dataSet.setDrawFilled(true);  // Fill area under line
+        dataSet.setFillColor(Color.rgb(33, 150, 243));
+        dataSet.setFillAlpha(50);  // Semi-transparent fill
+
+        // Format values to show one decimal place
+        dataSet.setValueFormatter(new ValueFormatter() {
+            @Override
+            public String getFormattedValue(float value) {
+                if (value == 0) {
+                    return "0";
+                }
+                return String.format("%.1f", value);
+            }
+        });
+
+        // Create line data
+        LineData lineData = new LineData(dataSet);
+
+        // Configure chart
+        difficultyLineChart.setData(lineData);
+        difficultyLineChart.getDescription().setEnabled(false);
+        difficultyLineChart.animateX(1000);
+        difficultyLineChart.getLegend().setEnabled(false);
+        difficultyLineChart.setTouchEnabled(true);
+        difficultyLineChart.setDragEnabled(true);
+        difficultyLineChart.setScaleEnabled(false);
+
+        // Configure X axis (dates)
+        XAxis xAxis = difficultyLineChart.getXAxis();
+        xAxis.setValueFormatter(new IndexAxisValueFormatter(dateLabels));
+        xAxis.setPosition(XAxis.XAxisPosition.BOTTOM);
+        xAxis.setGranularity(1f);
+        xAxis.setGranularityEnabled(true);
+        xAxis.setDrawGridLines(false);
+        xAxis.setTextSize(10f);
+
+        // Configure Y axis (average XP)
+        difficultyLineChart.getAxisLeft().setAxisMinimum(0f);
+        difficultyLineChart.getAxisLeft().setAxisMaximum(5.5f);  // Max is 5 (HARD)
+        difficultyLineChart.getAxisLeft().setGranularity(1f);
+        difficultyLineChart.getAxisLeft().setTextSize(10f);
+        difficultyLineChart.getAxisRight().setEnabled(false);
+
+        // Refresh chart
+        difficultyLineChart.invalidate();
     }
 }
