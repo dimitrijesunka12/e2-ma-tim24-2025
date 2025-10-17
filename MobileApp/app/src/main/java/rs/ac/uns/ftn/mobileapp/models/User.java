@@ -1,6 +1,8 @@
 package rs.ac.uns.ftn.mobileapp.models;
 
+import java.util.ArrayList;
 import java.util.Date;
+import java.util.List;
 
 public class User {
     private Long id;
@@ -10,6 +12,23 @@ public class User {
     private int avatarId; // 0-4 representing avatar index
     private boolean emailVerified;
     private Long registrationTimestamp;
+
+    // Profile fields
+    private int level; // Trenutni nivo korisnika
+    private String title; // Titula korisnika (npr. "Novak", "Ratnik")
+    private int powerPoints; // PP - snaga (privatno)
+    private int experiencePoints; // XP - iskustvo (javno)
+    private int currentLevelXp; // XP u trenutnom nivou (reset na 0 svaki level up)
+    private int xpRequiredForNextLevel; // Koliko XP treba za sledeći nivo
+    private int coins; // Broj novčića (privatno)
+    private int badgeCount; // Broj bedževa (javno)
+    private List<Equipment> equipment; // Lista sve opreme
+
+    // Statistics fields (minimal - rest is calculated from database queries)
+    private int activeDaysCount; // Broj dana aktivnog korišćenja aplikacije (uzastopno)
+    private Long lastActiveDate; // Timestamp poslednjeg aktivnog dana (YYYYMMDD format)
+    private int longestTaskStreak; // Najduži niz uspešno urađenih zadataka
+    private int currentTaskStreak; // Trenutni niz uspešno urađenih zadataka
 
     public User() {
     }
@@ -22,6 +41,7 @@ public class User {
         this.avatarId = avatarId;
         this.emailVerified = false;
         this.registrationTimestamp = System.currentTimeMillis();
+        initializeProfileDefaults();
     }
 
     public User(String firebaseUid, String email, String username, int avatarId) {
@@ -31,6 +51,23 @@ public class User {
         this.avatarId = avatarId;
         this.emailVerified = false;
         this.registrationTimestamp = System.currentTimeMillis();
+        initializeProfileDefaults();
+    }
+
+    private void initializeProfileDefaults() {
+        this.level = 1;
+        this.title = "Početnik";
+        this.powerPoints = 0; // Dobija se tek nakon prelaska na nivo 2
+        this.experiencePoints = 0;
+        this.currentLevelXp = 0;
+        this.xpRequiredForNextLevel = 200; // Prvi nivo zahteva 200 XP
+        this.coins = 0;
+        this.badgeCount = 0;
+        this.equipment = new ArrayList<>();
+        this.activeDaysCount = 0;
+        this.lastActiveDate = null;
+        this.longestTaskStreak = 0;
+        this.currentTaskStreak = 0;
     }
 
     public Long getId() {
@@ -95,7 +132,125 @@ public class User {
         }
         long currentTime = System.currentTimeMillis();
         long timeDifference = currentTime - registrationTimestamp;
-        long twentyFourHoursInMillis = 24 * 60 * 60 * 1000;
-        return timeDifference > twentyFourHoursInMillis;
+        long fiveMinutesInMillis = 5 * 60 * 1000; // 5 minutes in milliseconds
+        return timeDifference > fiveMinutesInMillis;
+    }
+
+    // Profile getters and setters
+    public int getLevel() {
+        return level;
+    }
+
+    public void setLevel(int level) {
+        this.level = level;
+    }
+
+    public String getTitle() {
+        return title;
+    }
+
+    public void setTitle(String title) {
+        this.title = title;
+    }
+
+    public int getPowerPoints() {
+        return powerPoints;
+    }
+
+    public void setPowerPoints(int powerPoints) {
+        this.powerPoints = powerPoints;
+    }
+
+    public int getExperiencePoints() {
+        return experiencePoints;
+    }
+
+    public void setExperiencePoints(int experiencePoints) {
+        this.experiencePoints = experiencePoints;
+    }
+
+    public int getCoins() {
+        return coins;
+    }
+
+    public void setCoins(int coins) {
+        this.coins = coins;
+    }
+
+    public int getBadgeCount() {
+        return badgeCount;
+    }
+
+    public void setBadgeCount(int badgeCount) {
+        this.badgeCount = badgeCount;
+    }
+
+    public List<Equipment> getEquipment() {
+        return equipment;
+    }
+
+    public void setEquipment(List<Equipment> equipment) {
+        this.equipment = equipment;
+    }
+
+    // Helper method to get only equipped items (publicly visible)
+    public List<Equipment> getEquippedItems() {
+        List<Equipment> equippedItems = new ArrayList<>();
+        if (equipment != null) {
+            for (Equipment item : equipment) {
+                if (item.isEquipped()) {
+                    equippedItems.add(item);
+                }
+            }
+        }
+        return equippedItems;
+    }
+
+    public int getCurrentLevelXp() {
+        return currentLevelXp;
+    }
+
+    public void setCurrentLevelXp(int currentLevelXp) {
+        this.currentLevelXp = currentLevelXp;
+    }
+
+    public int getXpRequiredForNextLevel() {
+        return xpRequiredForNextLevel;
+    }
+
+    public void setXpRequiredForNextLevel(int xpRequiredForNextLevel) {
+        this.xpRequiredForNextLevel = xpRequiredForNextLevel;
+    }
+
+    public int getActiveDaysCount() {
+        return activeDaysCount;
+    }
+
+    public void setActiveDaysCount(int activeDaysCount) {
+        this.activeDaysCount = activeDaysCount;
+    }
+
+    public Long getLastActiveDate() {
+        return lastActiveDate;
+    }
+
+    public void setLastActiveDate(Long lastActiveDate) {
+        this.lastActiveDate = lastActiveDate;
+    }
+
+    public int getLongestTaskStreak() {
+        return longestTaskStreak;
+    }
+
+    public void setLongestTaskStreak(int longestTaskStreak) {
+        this.longestTaskStreak = longestTaskStreak;
+    }
+
+    public int getCurrentTaskStreak() {
+        return currentTaskStreak;
+    }
+
+    public void setCurrentTaskStreak(int currentTaskStreak) {
+        this.currentTaskStreak = currentTaskStreak;
     }
 }

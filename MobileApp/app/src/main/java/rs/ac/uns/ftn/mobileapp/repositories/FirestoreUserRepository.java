@@ -35,6 +35,11 @@ public class FirestoreUserRepository {
         void onFailure(Exception e);
     }
 
+    public interface OnUserUpdatedListener {
+        void onSuccess();
+        void onFailure(Exception e);
+    }
+
     public void createUser(User user, OnUserCreatedListener listener) {
         Map<String, Object> userData = new HashMap<>();
         userData.put("firebaseUid", user.getFirebaseUid());
@@ -43,6 +48,17 @@ public class FirestoreUserRepository {
         userData.put("avatarId", user.getAvatarId());
         userData.put("emailVerified", user.isEmailVerified());
         userData.put("registrationTimestamp", user.getRegistrationTimestamp());
+
+        // Profile fields
+        userData.put("level", user.getLevel());
+        userData.put("title", user.getTitle());
+        userData.put("powerPoints", user.getPowerPoints());
+        userData.put("experiencePoints", user.getExperiencePoints());
+        userData.put("currentLevelXp", user.getCurrentLevelXp());
+        userData.put("xpRequiredForNextLevel", user.getXpRequiredForNextLevel());
+        userData.put("coins", user.getCoins());
+        userData.put("badgeCount", user.getBadgeCount());
+        userData.put("equipment", user.getEquipment());
 
         db.collection(COLLECTION_USERS)
                 .document(user.getFirebaseUid())
@@ -99,6 +115,30 @@ public class FirestoreUserRepository {
                 .addOnFailureListener(e -> Log.e(TAG, "Error deleting user", e));
     }
 
+    public void updateUser(User user, OnUserUpdatedListener listener) {
+        Map<String, Object> userData = new HashMap<>();
+        userData.put("level", user.getLevel());
+        userData.put("title", user.getTitle());
+        userData.put("powerPoints", user.getPowerPoints());
+        userData.put("experiencePoints", user.getExperiencePoints());
+        userData.put("currentLevelXp", user.getCurrentLevelXp());
+        userData.put("xpRequiredForNextLevel", user.getXpRequiredForNextLevel());
+        userData.put("coins", user.getCoins());
+        userData.put("badgeCount", user.getBadgeCount());
+
+        db.collection(COLLECTION_USERS)
+                .document(user.getFirebaseUid())
+                .update(userData)
+                .addOnSuccessListener(aVoid -> {
+                    Log.d(TAG, "User updated in Firestore");
+                    listener.onSuccess();
+                })
+                .addOnFailureListener(e -> {
+                    Log.e(TAG, "Error updating user in Firestore", e);
+                    listener.onFailure(e);
+                });
+    }
+
     public void deleteUnverifiedExpiredUsers() {
         long currentTime = System.currentTimeMillis();
         long twentyFourHoursAgo = currentTime - (24 * 60 * 60 * 1000);
@@ -124,6 +164,26 @@ public class FirestoreUserRepository {
         user.setAvatarId(doc.getLong("avatarId").intValue());
         user.setEmailVerified(doc.getBoolean("emailVerified"));
         user.setRegistrationTimestamp(doc.getLong("registrationTimestamp"));
+
+        // Profile fields with default values if not present (for existing users)
+        user.setLevel(doc.contains("level") ? doc.getLong("level").intValue() : 1);
+        user.setTitle(doc.contains("title") ? doc.getString("title") : "Početnik");
+        user.setPowerPoints(doc.contains("powerPoints") ? doc.getLong("powerPoints").intValue() : 0);
+        user.setExperiencePoints(doc.contains("experiencePoints") ? doc.getLong("experiencePoints").intValue() : 0);
+        user.setCurrentLevelXp(doc.contains("currentLevelXp") ? doc.getLong("currentLevelXp").intValue() : 0);
+        user.setXpRequiredForNextLevel(doc.contains("xpRequiredForNextLevel") ? doc.getLong("xpRequiredForNextLevel").intValue() : 200);
+        user.setCoins(doc.contains("coins") ? doc.getLong("coins").intValue() : 0);
+        user.setBadgeCount(doc.contains("badgeCount") ? doc.getLong("badgeCount").intValue() : 0);
+
+        // Equipment - handle null/missing gracefully
+        if (doc.contains("equipment") && doc.get("equipment") != null) {
+            // TODO: Parse equipment list when needed
+            // For now, initialize empty list
+            user.setEquipment(new java.util.ArrayList<>());
+        } else {
+            user.setEquipment(new java.util.ArrayList<>());
+        }
+
         return user;
     }
 }
