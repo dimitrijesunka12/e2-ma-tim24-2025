@@ -182,8 +182,8 @@ public class TaskService {
      * @param userId User ID
      * @return List of tasks for the user
      */
-    public List<Task> getTasksByUserId(int userId) {
-        return taskRepository.getByUserId(userId);
+    public List<Task> getTasksByUserId(String userId) {
+        return taskRepository.getByFirebaseUid(userId);
     }
 
     /**
@@ -268,10 +268,10 @@ public class TaskService {
 
     /**
      * Calculate total XP earned by a user from completed occurrences
-     * @param userId User ID
+     * @param firebaseUid Firebase UID of the user
      * @return Total XP from completed task occurrences
      */
-    public int calculateTotalXP(int userId) {
+    public int calculateTotalXP(String firebaseUid) {
         // Get all completed occurrences
         List<TaskOccurrence> completedOccurrences = occurrenceRepository.getByStatus(TaskStatus.DONE);
         int totalXP = 0;
@@ -279,7 +279,7 @@ public class TaskService {
         // Filter by user and sum XP
         for (TaskOccurrence occurrence : completedOccurrences) {
             Task task = taskRepository.getById(occurrence.getTaskId());
-            if (task != null && task.getUserId() == userId) {
+            if (task != null && task.getFirebaseUid().equals(firebaseUid)) {
                 totalXP += task.getTotalXP();
             }
         }
@@ -301,7 +301,7 @@ public class TaskService {
             return false;
         }
 
-        if (task.getUserId() <= 0) {
+        if (task.getFirebaseUid() == null || task.getFirebaseUid().trim().isEmpty()) {
             return false;
         }
 

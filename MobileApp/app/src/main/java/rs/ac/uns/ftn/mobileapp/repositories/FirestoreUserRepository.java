@@ -184,6 +184,27 @@ public class FirestoreUserRepository {
             user.setEquipment(new java.util.ArrayList<>());
         }
 
+        // Statistics fields with default values if not present
+        user.setActiveDaysCount(doc.contains("activeDaysCount") ? doc.getLong("activeDaysCount").intValue() : 0);
+        user.setLastActiveDate(doc.contains("lastActiveDate") ? doc.getLong("lastActiveDate") : null);
+        user.setLongestTaskStreak(doc.contains("longestTaskStreak") ? doc.getLong("longestTaskStreak").intValue() : 0);
+        user.setCurrentTaskStreak(doc.contains("currentTaskStreak") ? doc.getLong("currentTaskStreak").intValue() : 0);
+
         return user;
+    }
+
+    /**
+     * Updates user's active days count and last active date in Firestore
+     */
+    public void updateUserActiveDays(String firebaseUid, int activeDaysCount, Long lastActiveDate) {
+        Map<String, Object> updates = new HashMap<>();
+        updates.put("activeDaysCount", activeDaysCount);
+        updates.put("lastActiveDate", lastActiveDate);
+
+        db.collection(COLLECTION_USERS)
+                .document(firebaseUid)
+                .update(updates)
+                .addOnSuccessListener(aVoid -> Log.d(TAG, "Active days updated: " + activeDaysCount))
+                .addOnFailureListener(e -> Log.e(TAG, "Error updating active days", e));
     }
 }

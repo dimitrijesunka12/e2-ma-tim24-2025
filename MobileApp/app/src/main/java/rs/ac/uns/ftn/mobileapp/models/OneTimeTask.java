@@ -7,9 +7,9 @@ import rs.ac.uns.ftn.mobileapp.enums.TaskImportance;
 
 public class OneTimeTask extends Task {
 
-    public OneTimeTask(String name, int categoryId, int userId, String description,
+    public OneTimeTask(String name, int categoryId, String firebaseUid, String description,
                        TaskDifficulty difficulty, TaskImportance importance,
                        LocalTime executionTime) {
-        super(name, categoryId, userId, description, difficulty, importance, executionTime);
+        super(name, categoryId, firebaseUid, description, difficulty, importance, executionTime);
     }
 }

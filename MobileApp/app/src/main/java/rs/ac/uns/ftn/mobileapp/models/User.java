@@ -1,6 +1,7 @@
 package rs.ac.uns.ftn.mobileapp.models;
 
 import java.util.ArrayList;
+import java.util.Calendar;
 import java.util.Date;
 import java.util.List;
 
@@ -252,5 +253,80 @@ public class User {
 
     public void setCurrentTaskStreak(int currentTaskStreak) {
         this.currentTaskStreak = currentTaskStreak;
+    }
+
+    // Helper methods for active days tracking
+
+    /**
+     * Updates the active days count based on current login
+     * Should be called every time user logs in or opens the app
+     *
+     * Logic:
+     * - If first time: set count to 1
+     * - If same day: do nothing
+     * - If next consecutive day: increment count
+     * - If gap in days: reset count to 1
+     */
+    public void updateActiveDays() {
+        Long today = getTodayTimestamp();
+
+        if (lastActiveDate == null) {
+            // First time user is active
+            activeDaysCount = 1;
+            lastActiveDate = today;
+        } else if (isSameDay(lastActiveDate, today)) {
+            // User already logged in today, do nothing
+            // Don't update lastActiveDate to preserve the original login time
+        } else if (isNextDay(lastActiveDate, today)) {
+            // User logged in the next consecutive day
+            activeDaysCount++;
+            lastActiveDate = today;
+        } else {
+            // There was a gap in activity, reset the streak
+            activeDaysCount = 1;
+            lastActiveDate = today;
+        }
+    }
+
+    /**
+     * Gets today's date as timestamp with time set to 00:00:00
+     * This allows us to compare dates without worrying about exact time
+     */
+    private Long getTodayTimestamp() {
+        Calendar cal = Calendar.getInstance();
+        cal.set(Calendar.HOUR_OF_DAY, 0);
+        cal.set(Calendar.MINUTE, 0);
+        cal.set(Calendar.SECOND, 0);
+        cal.set(Calendar.MILLISECOND, 0);
+        return cal.getTimeInMillis();
+    }
+
+    /**
+     * Checks if two timestamps are on the same day
+     */
+    private boolean isSameDay(Long date1, Long date2) {
+        Calendar cal1 = Calendar.getInstance();
+        cal1.setTimeInMillis(date1);
+
+        Calendar cal2 = Calendar.getInstance();
+        cal2.setTimeInMillis(date2);
+
+        return cal1.get(Calendar.YEAR) == cal2.get(Calendar.YEAR) &&
+               cal1.get(Calendar.DAY_OF_YEAR) == cal2.get(Calendar.DAY_OF_YEAR);
+    }
+
+    /**
+     * Checks if date2 is exactly one day after date1
+     */
+    private boolean isNextDay(Long date1, Long date2) {
+        Calendar cal1 = Calendar.getInstance();
+        cal1.setTimeInMillis(date1);
+        cal1.add(Calendar.DAY_OF_YEAR, 1);
+
+        Calendar cal2 = Calendar.getInstance();
+        cal2.setTimeInMillis(date2);
+
+        return cal1.get(Calendar.YEAR) == cal2.get(Calendar.YEAR) &&
+               cal1.get(Calendar.DAY_OF_YEAR) == cal2.get(Calendar.DAY_OF_YEAR);
     }
 }
