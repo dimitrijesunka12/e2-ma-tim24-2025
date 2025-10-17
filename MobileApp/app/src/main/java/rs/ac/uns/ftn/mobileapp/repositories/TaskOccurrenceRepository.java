@@ -319,6 +319,63 @@ public class TaskOccurrenceRepository {
         return categoryTaskCounts;
     }
 
+    // Get task occurrence counts by status for a specific user (by firebase UID)
+    // Returns counts for all task statuses
+    public java.util.Map<TaskStatus, Integer> getTaskCountsByStatus(String firebaseUid) {
+        java.util.Map<TaskStatus, Integer> statusCounts = new java.util.HashMap<>();
+        SQLiteDatabase db = dbHelper.getReadableDatabase();
+
+        // Initialize all statuses with 0
+        for (TaskStatus status : TaskStatus.values()) {
+            statusCounts.put(status, 0);
+        }
+
+        // SQL query to count task occurrences by status for the user's tasks
+        String query = "SELECT toc." + DatabaseHelper.COLUMN_STATUS + ", COUNT(*) as count " +
+                "FROM " + DatabaseHelper.TABLE_TASK_OCCURRENCES + " toc " +
+                "INNER JOIN " + DatabaseHelper.TABLE_TASKS + " t ON toc." + DatabaseHelper.COLUMN_TASK_ID + " = t." + DatabaseHelper.COLUMN_ID +
+                " WHERE t." + DatabaseHelper.COLUMN_FIREBASE_UID_TASK + " = ?" +
+                " GROUP BY toc." + DatabaseHelper.COLUMN_STATUS;
+
+        Cursor cursor = db.rawQuery(query, new String[]{firebaseUid});
+
+        if (cursor.moveToFirst()) {
+            do {
+                String statusStr = cursor.getString(0);
+                int count = cursor.getInt(1);
+                TaskStatus status = TaskStatus.fromString(statusStr);
+                if (status != null) {
+                    statusCounts.put(status, count);
+                }
+            } while (cursor.moveToNext());
+        }
+
+        cursor.close();
+        db.close();
+        return statusCounts;
+    }
+
+    // Get total number of created tasks for a specific user (by firebase UID)
+    public int getTotalTasksCount(String firebaseUid) {
+        SQLiteDatabase db = dbHelper.getReadableDatabase();
+        int totalCount = 0;
+
+        String query = "SELECT COUNT(DISTINCT toc." + DatabaseHelper.COLUMN_TASK_ID + ") as count " +
+                "FROM " + DatabaseHelper.TABLE_TASK_OCCURRENCES + " toc " +
+                "INNER JOIN " + DatabaseHelper.TABLE_TASKS + " t ON toc." + DatabaseHelper.COLUMN_TASK_ID + " = t." + DatabaseHelper.COLUMN_ID +
+                " WHERE t." + DatabaseHelper.COLUMN_FIREBASE_UID_TASK + " = ?";
+
+        Cursor cursor = db.rawQuery(query, new String[]{firebaseUid});
+
+        if (cursor.moveToFirst()) {
+            totalCount = cursor.getInt(0);
+        }
+
+        cursor.close();
+        db.close();
+        return totalCount;
+    }
+
     // Helper method to convert Cursor to TaskOccurrence
     private TaskOccurrence cursorToOccurrence(Cursor cursor) {
         int occurrenceId = cursor.getInt(cursor.getColumnIndexOrThrow(DatabaseHelper.COLUMN_OCCURRENCE_ID));
