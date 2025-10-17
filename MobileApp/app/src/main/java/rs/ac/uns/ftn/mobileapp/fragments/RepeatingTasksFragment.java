@@ -18,12 +18,12 @@ import java.util.ArrayList;
 import java.util.List;
 
 import rs.ac.uns.ftn.mobileapp.R;
-import rs.ac.uns.ftn.mobileapp.activities.TaskDetailActivity;
-import rs.ac.uns.ftn.mobileapp.adapters.TaskCalendarAdapter;
-import rs.ac.uns.ftn.mobileapp.enums.TaskStatus;
+import rs.ac.uns.ftn.mobileapp.activities.TaskOccurrenceDetailActivity;
+import rs.ac.uns.ftn.mobileapp.adapters.TaskOccurrenceAdapter;
 import rs.ac.uns.ftn.mobileapp.models.Category;
 import rs.ac.uns.ftn.mobileapp.models.RepeatingTask;
 import rs.ac.uns.ftn.mobileapp.models.Task;
+import rs.ac.uns.ftn.mobileapp.models.TaskOccurrence;
 import rs.ac.uns.ftn.mobileapp.services.CategoryService;
 import rs.ac.uns.ftn.mobileapp.services.TaskService;
 
@@ -31,7 +31,7 @@ public class RepeatingTasksFragment extends Fragment {
 
     private RecyclerView recyclerViewTasks;
     private TextView textNoTasks;
-    private TaskCalendarAdapter adapter;
+    private TaskOccurrenceAdapter adapter;
 
     private TaskService taskService;
     private CategoryService categoryService;
@@ -60,50 +60,60 @@ public class RepeatingTasksFragment extends Fragment {
 
     private void setupRecyclerView() {
         recyclerViewTasks.setLayoutManager(new LinearLayoutManager(getContext()));
-        adapter = new TaskCalendarAdapter(new ArrayList<>(), categories, this::showTaskDetails);
+        adapter = new TaskOccurrenceAdapter(new ArrayList<>(), new ArrayList<>(), categories, this::showOccurrenceDetails);
         recyclerViewTasks.setAdapter(adapter);
     }
 
     private void loadTasks() {
         List<Task> allTasks = taskService.getTasksByUserId(USER_ID);
         List<Task> repeatingTasks = new ArrayList<>();
+        List<TaskOccurrence> occurrences = new ArrayList<>();
         LocalDate today = LocalDate.now();
 
-        // Filter: Show only current and future tasks
+        // Filter repeating tasks: Show only current and future tasks that are not deleted
         for (Task task : allTasks) {
             if (task instanceof RepeatingTask) {
                 RepeatingTask repeatingTask = (RepeatingTask) task;
-                TaskStatus status = task.getStatus();
 
                 // Include task if:
-                // 1. Status is ACTIVE, NOT_DONE, or PAUSED (not DONE or CANCELED)
+                // 1. Not deleted (deletedDate is null)
                 // 2. End date is today or in the future (not past)
-                boolean isActiveStatus = (status == TaskStatus.ACTIVE ||
-                                         status == TaskStatus.NOT_DONE ||
-                                         status == TaskStatus.PAUSED);
+                boolean isNotDeleted = (task.getDeletedDate() == null);
                 boolean isCurrentOrFuture = !repeatingTask.getEndDate().isBefore(today);
 
-                if (isActiveStatus && isCurrentOrFuture) {
+                if (isNotDeleted && isCurrentOrFuture) {
                     repeatingTasks.add(task);
+
+                    // Get all occurrences for this task
+                    List<TaskOccurrence> taskOccurrences = taskService.getOccurrencesByTaskId(task.getId());
+
+                    // Auto-mark old occurrences and filter to show only current and future occurrences
+                    taskService.autoMarkOldOccurrences(taskOccurrences);
+
+                    for (TaskOccurrence occurrence : taskOccurrences) {
+                        if (!occurrence.getOccurrenceDate().isBefore(today)) {
+                            occurrences.add(occurrence);
+                        }
+                    }
                 }
             }
         }
 
-        if (repeatingTasks.isEmpty()) {
+        if (occurrences.isEmpty()) {
             recyclerViewTasks.setVisibility(View.GONE);
             textNoTasks.setVisibility(View.VISIBLE);
-            textNoTasks.setText("No current repeating tasks");
+            textNoTasks.setText("No current repeating task occurrences");
         } else {
             recyclerViewTasks.setVisibility(View.VISIBLE);
             textNoTasks.setVisibility(View.GONE);
-            adapter.updateTasks(repeatingTasks);
+            adapter.updateOccurrences(occurrences, repeatingTasks);
         }
     }
 
-    private void showTaskDetails(Task task) {
-        // Navigate to TaskDetailActivity
-        Intent intent = new Intent(getContext(), TaskDetailActivity.class);
-        intent.putExtra("TASK_ID", task.getId());
+    private void showOccurrenceDetails(TaskOccurrence occurrence) {
+        // Navigate to TaskOccurrenceDetailActivity
+        Intent intent = new Intent(getContext(), TaskOccurrenceDetailActivity.class);
+        intent.putExtra("OCCURRENCE_ID", occurrence.getOccurrenceId());
         startActivity(intent);
     }
 

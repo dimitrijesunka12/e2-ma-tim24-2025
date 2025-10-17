@@ -46,6 +46,9 @@
         <activity
             android:name=".activities.EditTaskActivity"
             android:exported="false" />
+        <activity
+            android:name=".activities.TaskOccurrenceDetailActivity"
+            android:exported="false" />
     </application>
 
 </manifest>

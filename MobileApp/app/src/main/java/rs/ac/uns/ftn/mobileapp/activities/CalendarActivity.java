@@ -15,10 +15,10 @@ import java.util.ArrayList;
 import java.util.List;
 
 import rs.ac.uns.ftn.mobileapp.R;
-import rs.ac.uns.ftn.mobileapp.adapters.TaskCalendarAdapter;
+import rs.ac.uns.ftn.mobileapp.adapters.TaskOccurrenceAdapter;
 import rs.ac.uns.ftn.mobileapp.models.Category;
-import rs.ac.uns.ftn.mobileapp.models.RepeatingTask;
 import rs.ac.uns.ftn.mobileapp.models.Task;
+import rs.ac.uns.ftn.mobileapp.models.TaskOccurrence;
 import rs.ac.uns.ftn.mobileapp.services.CategoryService;
 import rs.ac.uns.ftn.mobileapp.services.TaskService;
 
@@ -27,7 +27,7 @@ public class CalendarActivity extends AppCompatActivity {
     private CalendarView calendarView;
     private RecyclerView recyclerViewTasks;
     private TextView textSelectedDate, textNoTasks;
-    private TaskCalendarAdapter adapter;
+    private TaskOccurrenceAdapter adapter;
 
     private TaskService taskService;
     private CategoryService categoryService;
@@ -76,7 +76,7 @@ public class CalendarActivity extends AppCompatActivity {
 
     private void setupRecyclerView() {
         recyclerViewTasks.setLayoutManager(new LinearLayoutManager(this));
-        adapter = new TaskCalendarAdapter(new ArrayList<>(), categories, this::showTaskDetails);
+        adapter = new TaskOccurrenceAdapter(new ArrayList<>(), new ArrayList<>(), categories, this::showOccurrenceDetails);
         recyclerViewTasks.setAdapter(adapter);
     }
 
@@ -85,54 +85,46 @@ public class CalendarActivity extends AppCompatActivity {
     }
 
     private void loadTasksForDate(LocalDate date) {
-        // Get all tasks for the user
-        List<Task> allTasks = taskService.getTasksByUserId(USER_ID);
+        // Get all occurrences for the selected date
+        List<TaskOccurrence> occurrences = taskService.getOccurrencesByDate(date);
 
-        // Filter tasks for the selected date
+        // Auto-mark old occurrences
+        taskService.autoMarkOldOccurrences(occurrences);
+
+        // Get the tasks for each occurrence and filter
+        List<TaskOccurrence> filteredOccurrences = new ArrayList<>();
         List<Task> tasksForDate = new ArrayList<>();
-        for (Task task : allTasks) {
-            if (isTaskOnDate(task, date)) {
+
+        for (TaskOccurrence occurrence : occurrences) {
+            Task task = taskService.getTaskById(occurrence.getTaskId());
+            if (task != null && task.getUserId() == USER_ID) {
+                // Check if task is deleted and filter accordingly
+                if (task.getDeletedDate() != null) {
+                    // For deleted tasks, only show occurrences before deletedDate
+                    if (!date.isBefore(task.getDeletedDate())) {
+                        continue; // Skip this occurrence
+                    }
+                }
+                filteredOccurrences.add(occurrence);
                 tasksForDate.add(task);
             }
         }
 
         // Update UI
-        if (tasksForDate.isEmpty()) {
+        if (filteredOccurrences.isEmpty()) {
             recyclerViewTasks.setVisibility(View.GONE);
             textNoTasks.setVisibility(View.VISIBLE);
         } else {
             recyclerViewTasks.setVisibility(View.VISIBLE);
             textNoTasks.setVisibility(View.GONE);
-            adapter.updateTasks(tasksForDate);
+            adapter.updateOccurrences(filteredOccurrences, tasksForDate);
         }
     }
 
-    private boolean isTaskOnDate(Task task, LocalDate date) {
-        if (task instanceof RepeatingTask) {
-            RepeatingTask repeatingTask = (RepeatingTask) task;
-            LocalDate startDate = repeatingTask.getStartDate();
-            LocalDate endDate = repeatingTask.getEndDate();
-
-            // Check if date is within range
-            if (date.isBefore(startDate) || date.isAfter(endDate)) {
-                return false;
-            }
-
-            // For simplicity, we'll show repeating tasks on every day in their range
-            // TODO: Implement proper interval checking (every N days/weeks)
-            return true;
-        } else {
-            // One-time tasks don't have a specific date yet
-            // TODO: Add execution date field to OneTimeTask
-            // For now, show all one-time tasks on today's date
-            return date.equals(LocalDate.now());
-        }
-    }
-
-    private void showTaskDetails(Task task) {
-        // Navigate to TaskDetailActivity
-        Intent intent = new Intent(this, TaskDetailActivity.class);
-        intent.putExtra("TASK_ID", task.getId());
+    private void showOccurrenceDetails(TaskOccurrence occurrence) {
+        // Navigate to TaskOccurrenceDetailActivity
+        Intent intent = new Intent(this, TaskOccurrenceDetailActivity.class);
+        intent.putExtra("OCCURRENCE_ID", occurrence.getOccurrenceId());
         startActivity(intent);
     }
 

@@ -1,10 +1,10 @@
 package rs.ac.uns.ftn.mobileapp.models;
 
+import java.time.LocalDate;
 import java.time.LocalTime;
 
 import rs.ac.uns.ftn.mobileapp.enums.TaskDifficulty;
 import rs.ac.uns.ftn.mobileapp.enums.TaskImportance;
-import rs.ac.uns.ftn.mobileapp.enums.TaskStatus;
 
 public abstract class Task {
     protected int id;
@@ -17,7 +17,7 @@ public abstract class Task {
     protected TaskImportance importance;
     protected int totalXP;
     protected LocalTime executionTime;
-    protected TaskStatus status;
+    protected LocalDate deletedDate;  // Date when task was logically deleted
 
     public Task(String name, int categoryId, int userId, String description,
                 TaskDifficulty difficulty, TaskImportance importance,
@@ -30,7 +30,6 @@ public abstract class Task {
         this.importance = importance;
         this.totalXP = difficulty.getXp() + importance.getXp();
         this.executionTime = executionTime;
-        this.status = TaskStatus.ACTIVE;  // Newly created tasks are automatically active
     }
 
     public int getUserId() {
@@ -105,20 +104,11 @@ public abstract class Task {
         this.executionTime = executionTime;
     }
 
-    public TaskStatus getStatus() {
-        return status;
+    public LocalDate getDeletedDate() {
+        return deletedDate;
     }
 
-    public void setStatus(TaskStatus status) {
-        this.status = status;
-    }
-
-    // Backward compatibility helper methods
-    public boolean isCompleted() {
-        return status == TaskStatus.DONE;
-    }
-
-    public void setCompleted(boolean completed) {
-        this.status = completed ? TaskStatus.DONE : TaskStatus.ACTIVE;
+    public void setDeletedDate(LocalDate deletedDate) {
+        this.deletedDate = deletedDate;
     }
 }

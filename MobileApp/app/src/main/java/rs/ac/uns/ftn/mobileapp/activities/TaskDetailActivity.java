@@ -111,8 +111,15 @@ public class TaskDetailActivity extends AppCompatActivity {
     private void displayTaskDetails() {
         // Basic information
         textTaskName.setText(task.getName());
-        textTaskStatus.setText("Status: " + task.getStatus().getDisplayName());
-        updateStatusColor();
+
+        // Show task-level status (deleted or active)
+        if (task.getDeletedDate() != null) {
+            textTaskStatus.setText("Status: Deleted");
+            textTaskStatus.setTextColor(Color.parseColor("#F44336")); // Red
+        } else {
+            textTaskStatus.setText("Status: Active");
+            textTaskStatus.setTextColor(Color.parseColor("#4CAF50")); // Green
+        }
 
         // Description
         if (task.getDescription() != null && !task.getDescription().isEmpty()) {
@@ -155,8 +162,13 @@ public class TaskDetailActivity extends AppCompatActivity {
         // Total XP
         textTotalXP.setText(task.getTotalXP() + " XP");
 
-        // Update button states based on current status
-        updateButtonStates();
+        // Disable status-changing buttons (status is now per-occurrence, not per-task)
+        buttonMarkDone.setEnabled(false);
+        buttonMarkPaused.setEnabled(false);
+        buttonMarkCanceled.setEnabled(false);
+        buttonMarkDone.setAlpha(0.5f);
+        buttonMarkPaused.setAlpha(0.5f);
+        buttonMarkCanceled.setAlpha(0.5f);
     }
 
     private void displayRepeatingTaskDetails(RepeatingTask repeatingTask) {
@@ -177,100 +189,19 @@ public class TaskDetailActivity extends AppCompatActivity {
         textDateRange.setText(dateRange);
     }
 
-    private void updateStatusColor() {
-        int color;
-        switch (task.getStatus()) {
-            case ACTIVE:
-                color = Color.parseColor("#FF9800"); // Orange
-                break;
-            case DONE:
-                color = Color.parseColor("#4CAF50"); // Green
-                break;
-            case PAUSED:
-                color = Color.parseColor("#FFC107"); // Amber
-                break;
-            case CANCELED:
-                color = Color.parseColor("#F44336"); // Red
-                break;
-            case NOT_DONE:
-                color = Color.parseColor("#9E9E9E"); // Gray
-                break;
-            default:
-                color = Color.parseColor("#2196F3"); // Blue
-                break;
-        }
-        textTaskStatus.setTextColor(color);
-    }
-
-    private void updateButtonStates() {
-        // Disable buttons based on current status
-        switch (task.getStatus()) {
-            case DONE:
-                buttonMarkDone.setEnabled(false);
-                buttonMarkPaused.setEnabled(false);
-                buttonMarkCanceled.setEnabled(false);
-                break;
-            case CANCELED:
-                buttonMarkDone.setEnabled(false);
-                buttonMarkPaused.setEnabled(false);
-                buttonMarkCanceled.setEnabled(false);
-                break;
-            default:
-                buttonMarkDone.setEnabled(true);
-                buttonMarkCanceled.setEnabled(true);
-
-                // Pause button only enabled for repeating tasks
-                if (task instanceof RepeatingTask) {
-                    buttonMarkPaused.setEnabled(true);
-                } else {
-                    buttonMarkPaused.setEnabled(false);
-                    buttonMarkPaused.setAlpha(0.5f);
-                }
-                break;
-        }
-    }
-
     private void setupButtonListeners() {
-        // Mark as Done
-        buttonMarkDone.setOnClickListener(v -> {
-            int result = taskService.markTaskAsDone(task.getId());
-            if (result > 0) {
-                task.setStatus(TaskStatus.DONE);
-                displayTaskDetails();
-                Toast.makeText(this, "Task marked as done!", Toast.LENGTH_SHORT).show();
-            } else {
-                Toast.makeText(this, "Failed to update task status", Toast.LENGTH_SHORT).show();
-            }
-        });
+        // Status buttons are disabled - status is managed per-occurrence now
+        buttonMarkDone.setOnClickListener(v ->
+            Toast.makeText(this, "Task status is managed from the calendar view", Toast.LENGTH_SHORT).show()
+        );
 
-        // Mark as Paused
-        buttonMarkPaused.setOnClickListener(v -> {
-            if (!(task instanceof RepeatingTask)) {
-                Toast.makeText(this, "Only repeating tasks can be paused", Toast.LENGTH_SHORT).show();
-                return;
-            }
+        buttonMarkPaused.setOnClickListener(v ->
+            Toast.makeText(this, "Task status is managed from the calendar view", Toast.LENGTH_SHORT).show()
+        );
 
-            int result = taskService.markTaskAsPaused(task.getId());
-            if (result > 0) {
-                task.setStatus(TaskStatus.PAUSED);
-                displayTaskDetails();
-                Toast.makeText(this, "Task paused!", Toast.LENGTH_SHORT).show();
-            } else {
-                Toast.makeText(this, "Failed to update task status", Toast.LENGTH_SHORT).show();
-            }
-        });
-
-        // Mark as Canceled
-        buttonMarkCanceled.setOnClickListener(v -> {
-            int result = taskService.markTaskAsCanceled(task.getId());
-            if (result > 0) {
-                task.setStatus(TaskStatus.CANCELED);
-                displayTaskDetails();
-                Toast.makeText(this, "Task canceled!", Toast.LENGTH_SHORT).show();
-            } else {
-                Toast.makeText(this, "Failed to update task status", Toast.LENGTH_SHORT).show();
-            }
-        });
+        buttonMarkCanceled.setOnClickListener(v ->
+            Toast.makeText(this, "Task status is managed from the calendar view", Toast.LENGTH_SHORT).show()
+        );
 
         // Edit/Delete Task
         buttonEditTask.setOnClickListener(v -> {

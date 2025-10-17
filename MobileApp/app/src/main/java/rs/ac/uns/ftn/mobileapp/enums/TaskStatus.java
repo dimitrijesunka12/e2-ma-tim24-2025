@@ -5,7 +5,8 @@ public enum TaskStatus {
     ACTIVE("Active"),
     DONE("Done"),
     PAUSED("Paused"),  // Only for repeating tasks
-    CANCELED("Canceled");
+    CANCELED("Canceled"),
+    DELETED("Deleted");
 
     private final String displayName;
 
