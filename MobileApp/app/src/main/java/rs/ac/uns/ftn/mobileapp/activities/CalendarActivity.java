@@ -101,13 +101,6 @@ public class CalendarActivity extends AppCompatActivity {
         for (TaskOccurrence occurrence : occurrences) {
             Task task = taskService.getTaskById(occurrence.getTaskId());
             if (task != null && task.getFirebaseUid().equals(currentUserFirebaseUid)) {
-                // Check if task is deleted and filter accordingly
-                if (task.getDeletedDate() != null) {
-                    // For deleted tasks, only show occurrences before deletedDate
-                    if (!date.isBefore(task.getDeletedDate())) {
-                        continue; // Skip this occurrence
-                    }
-                }
                 filteredOccurrences.add(occurrence);
                 tasksForDate.add(task);
             }

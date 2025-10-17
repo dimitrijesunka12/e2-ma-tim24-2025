@@ -9,7 +9,7 @@ public class DatabaseHelper extends SQLiteOpenHelper {
 
     // Database name and version
     public static final String DATABASE_NAME = "mobileapp.db";
-    public static final int DATABASE_VERSION = 7;  // Incremented for firebase_uid migration
+    public static final int DATABASE_VERSION = 8;  // Incremented for deleted_date removal
 
     // Table names
     public static final String TABLE_USERS = "users";
@@ -43,7 +43,6 @@ public class DatabaseHelper extends SQLiteOpenHelper {
     public static final String COLUMN_REPEAT_UNIT = "repeat_unit";
     public static final String COLUMN_START_DATE = "start_date";
     public static final String COLUMN_END_DATE = "end_date";
-    public static final String COLUMN_DELETED_DATE = "deleted_date";
 
     // TaskOccurrence table columns
     public static final String COLUMN_OCCURRENCE_ID = "occurrence_id";
@@ -85,7 +84,6 @@ public class DatabaseHelper extends SQLiteOpenHelper {
                     COLUMN_REPEAT_UNIT + " TEXT, " +
                     COLUMN_START_DATE + " TEXT, " +
                     COLUMN_END_DATE + " TEXT, " +
-                    COLUMN_DELETED_DATE + " TEXT, " +
                     "FOREIGN KEY(" + COLUMN_CATEGORY_ID + ") REFERENCES " + TABLE_CATEGORIES + "(" + COLUMN_ID + ")" +
                     ");";
 

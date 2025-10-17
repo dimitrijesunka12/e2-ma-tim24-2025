@@ -17,7 +17,6 @@ public abstract class Task {
     protected TaskImportance importance;
     protected int totalXP;
     protected LocalTime executionTime;
-    protected LocalDate deletedDate;  // Date when task was logically deleted
 
     public Task(String name, int categoryId, String firebaseUid, String description,
                 TaskDifficulty difficulty, TaskImportance importance,
@@ -102,13 +101,5 @@ public abstract class Task {
 
     public void setExecutionTime(LocalTime executionTime) {
         this.executionTime = executionTime;
-    }
-
-    public LocalDate getDeletedDate() {
-        return deletedDate;
-    }
-
-    public void setDeletedDate(LocalDate deletedDate) {
-        this.deletedDate = deletedDate;
     }
 }
