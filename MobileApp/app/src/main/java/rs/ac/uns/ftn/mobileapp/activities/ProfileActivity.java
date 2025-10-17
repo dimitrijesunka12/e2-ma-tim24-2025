@@ -35,7 +35,7 @@ public class ProfileActivity extends AppCompatActivity {
     private TextView xpTextView, ppTextView, coinsTextView, badgesTextView;
     private TextView noEquipmentTextView;
     private RecyclerView equipmentRecyclerView;
-    private MaterialButton viewLevelProgressionButton, changePasswordButton, logoutButton;
+    private MaterialButton viewLevelProgressionButton, viewStatisticsButton, changePasswordButton, logoutButton;
 
     private FirestoreUserRepository firestoreUserRepository;
     private FirebaseAuth firebaseAuth;
@@ -77,6 +77,7 @@ public class ProfileActivity extends AppCompatActivity {
         noEquipmentTextView = findViewById(R.id.noEquipmentTextView);
         equipmentRecyclerView = findViewById(R.id.equipmentRecyclerView);
         viewLevelProgressionButton = findViewById(R.id.viewLevelProgressionButton);
+        viewStatisticsButton = findViewById(R.id.viewStatisticsButton);
         changePasswordButton = findViewById(R.id.changePasswordButton);
         logoutButton = findViewById(R.id.logoutButton);
 
@@ -86,6 +87,11 @@ public class ProfileActivity extends AppCompatActivity {
     private void setupClickListeners() {
         viewLevelProgressionButton.setOnClickListener(v -> {
             Intent intent = new Intent(ProfileActivity.this, LevelProgressionActivity.class);
+            startActivity(intent);
+        });
+
+        viewStatisticsButton.setOnClickListener(v -> {
+            Intent intent = new Intent(ProfileActivity.this, StatisticsActivity.class);
             startActivity(intent);
         });
 

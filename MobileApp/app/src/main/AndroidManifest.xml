@@ -57,6 +57,9 @@
         <activity
             android:name=".activities.LevelProgressionActivity"
             android:exported="false" />
+        <activity
+            android:name=".activities.StatisticsActivity"
+            android:exported="false" />
     </application>
 
 </manifest>
