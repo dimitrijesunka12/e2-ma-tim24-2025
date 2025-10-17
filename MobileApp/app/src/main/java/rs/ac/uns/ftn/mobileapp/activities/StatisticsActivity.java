@@ -8,10 +8,15 @@ import android.widget.Toast;
 import androidx.appcompat.app.AppCompatActivity;
 
 import com.github.mikephil.charting.charts.BarChart;
+import com.github.mikephil.charting.charts.PieChart;
+import com.github.mikephil.charting.components.Legend;
 import com.github.mikephil.charting.components.XAxis;
 import com.github.mikephil.charting.data.BarData;
 import com.github.mikephil.charting.data.BarDataSet;
 import com.github.mikephil.charting.data.BarEntry;
+import com.github.mikephil.charting.data.PieData;
+import com.github.mikephil.charting.data.PieDataSet;
+import com.github.mikephil.charting.data.PieEntry;
 import com.github.mikephil.charting.formatter.IndexAxisValueFormatter;
 import com.github.mikephil.charting.formatter.ValueFormatter;
 import com.google.firebase.auth.FirebaseAuth;
@@ -21,6 +26,7 @@ import java.util.List;
 import java.util.Map;
 
 import rs.ac.uns.ftn.mobileapp.R;
+import rs.ac.uns.ftn.mobileapp.enums.TaskStatus;
 import rs.ac.uns.ftn.mobileapp.models.User;
 import rs.ac.uns.ftn.mobileapp.repositories.FirestoreUserRepository;
 import rs.ac.uns.ftn.mobileapp.repositories.TaskOccurrenceRepository;
@@ -48,6 +54,7 @@ public class StatisticsActivity extends AppCompatActivity {
     private TextView longestStreakTextView;
     private TextView totalXpTextView;
     private BarChart categoryBarChart;
+    private PieChart taskStatusPieChart;
 
     // Firebase and Repositories
     private FirebaseAuth firebaseAuth;
@@ -73,6 +80,7 @@ public class StatisticsActivity extends AppCompatActivity {
         longestStreakTextView = findViewById(R.id.longestStreakTextView);
         totalXpTextView = findViewById(R.id.totalXpTextView);
         categoryBarChart = findViewById(R.id.categoryBarChart);
+        taskStatusPieChart = findViewById(R.id.taskStatusPieChart);
     }
 
     private void loadUserStatistics() {
@@ -103,6 +111,9 @@ public class StatisticsActivity extends AppCompatActivity {
 
         // Load and display completed tasks by category bar chart
         loadCategoryBarChart(user);
+
+        // Load and display task status donut chart
+        loadTaskStatusPieChart(user);
     }
 
     /**
@@ -186,5 +197,115 @@ public class StatisticsActivity extends AppCompatActivity {
 
         // Refresh chart
         categoryBarChart.invalidate();
+    }
+
+    /**
+     * Loads and displays donut chart showing task counts by status
+     * Implements specification section 1.4: "Broj ukupno kreiranih, urađenih, neurađenih i otkazanih zadataka – prikazani u obliku donut grafikona"
+     */
+    private void loadTaskStatusPieChart(User user) {
+        // Get task counts by status from database using firebase UID
+        Map<TaskStatus, Integer> statusCounts = taskOccurrenceRepository.getTaskCountsByStatus(user.getFirebaseUid());
+
+        // Calculate total tasks
+        int totalTasks = 0;
+        for (Integer count : statusCounts.values()) {
+            totalTasks += count;
+        }
+
+        if (totalTasks == 0) {
+            // No data available - show empty chart with message
+            taskStatusPieChart.setNoDataText("Nema zadataka za prikaz");
+            taskStatusPieChart.setNoDataTextColor(Color.GRAY);
+            taskStatusPieChart.invalidate();
+            return;
+        }
+
+        // Prepare data for pie chart - only include statuses with count > 0
+        List<PieEntry> entries = new ArrayList<>();
+
+        // Add entries for each status (only if count > 0)
+        int doneCount = statusCounts.get(TaskStatus.DONE);
+        int notDoneCount = statusCounts.get(TaskStatus.NOT_DONE);
+        int canceledCount = statusCounts.get(TaskStatus.CANCELED);
+        int activeCount = statusCounts.get(TaskStatus.ACTIVE);
+        int pausedCount = statusCounts.get(TaskStatus.PAUSED);
+        int deletedCount = statusCounts.get(TaskStatus.DELETED);
+
+        if (doneCount > 0) {
+            entries.add(new PieEntry(doneCount, "Urađeni"));
+        }
+        if (notDoneCount > 0) {
+            entries.add(new PieEntry(notDoneCount, "Neurađeni"));
+        }
+        if (canceledCount > 0) {
+            entries.add(new PieEntry(canceledCount, "Otkazani"));
+        }
+        if (activeCount > 0) {
+            entries.add(new PieEntry(activeCount, "Aktivni"));
+        }
+        if (pausedCount > 0) {
+            entries.add(new PieEntry(pausedCount, "Pauzirani"));
+        }
+        if (deletedCount > 0) {
+            entries.add(new PieEntry(deletedCount, "Obrisani"));
+        }
+
+        // Create pie data set
+        PieDataSet dataSet = new PieDataSet(entries, "");
+
+        // Customize colors for each status
+        int[] colors = {
+                Color.rgb(76, 175, 80),    // Green for DONE
+                Color.rgb(255, 193, 7),    // Amber for NOT_DONE
+                Color.rgb(244, 67, 54),    // Red for CANCELED
+                Color.rgb(33, 150, 243),   // Blue for ACTIVE
+                Color.rgb(156, 39, 176),   // Purple for PAUSED
+                Color.rgb(158, 158, 158)   // Gray for DELETED
+        };
+        dataSet.setColors(colors);
+        dataSet.setValueTextSize(14f);
+        dataSet.setValueTextColor(Color.WHITE);
+
+        // Format values to show count and percentage
+        dataSet.setValueFormatter(new ValueFormatter() {
+            @Override
+            public String getFormattedValue(float value) {
+                return String.valueOf((int) value);
+            }
+        });
+
+        // Create pie data
+        PieData pieData = new PieData(dataSet);
+
+        // Configure chart
+        taskStatusPieChart.setData(pieData);
+        taskStatusPieChart.getDescription().setEnabled(false);
+        taskStatusPieChart.setDrawHoleEnabled(true);  // Enable hole for donut chart
+        taskStatusPieChart.setHoleRadius(58f);        // Donut hole radius
+        taskStatusPieChart.setTransparentCircleRadius(61f);
+        taskStatusPieChart.setHoleColor(Color.WHITE);
+        taskStatusPieChart.setDrawCenterText(true);
+        taskStatusPieChart.setCenterText("Ukupno\n" + totalTasks + "\nzadataka");
+        taskStatusPieChart.setCenterTextSize(16f);
+        taskStatusPieChart.setCenterTextColor(Color.BLACK);
+        taskStatusPieChart.setRotationEnabled(true);
+        taskStatusPieChart.setHighlightPerTapEnabled(true);
+        taskStatusPieChart.animateY(1000);
+
+        // Configure legend
+        Legend legend = taskStatusPieChart.getLegend();
+        legend.setVerticalAlignment(Legend.LegendVerticalAlignment.BOTTOM);
+        legend.setHorizontalAlignment(Legend.LegendHorizontalAlignment.CENTER);
+        legend.setOrientation(Legend.LegendOrientation.HORIZONTAL);
+        legend.setDrawInside(false);
+        legend.setTextSize(12f);
+        legend.setFormSize(12f);
+        legend.setFormToTextSpace(4f);
+        legend.setXEntrySpace(12f);
+        legend.setWordWrapEnabled(true);
+
+        // Refresh chart
+        taskStatusPieChart.invalidate();
     }
 }

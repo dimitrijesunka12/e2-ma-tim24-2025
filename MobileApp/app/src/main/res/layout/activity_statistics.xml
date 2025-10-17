@@ -219,39 +219,34 @@
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 
-        <!-- Placeholder Card for Additional Statistics -->
+        <!-- Task Status Donut Chart Card -->
         <com.google.android.material.card.MaterialCardView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginBottom="16dp"
             app:cardElevation="4dp"
-            app:cardCornerRadius="12dp"
-            app:cardBackgroundColor="#F5F5F5">
+            app:cardCornerRadius="12dp">
 
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="vertical"
-                android:padding="20dp"
-                android:gravity="center">
+                android:padding="16dp">
 
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="📋 Dodatne statistike"
+                    android:text="📈 Status zadataka"
                     android:textSize="18sp"
                     android:textStyle="bold"
                     android:textColor="@color/black"
-                    android:layout_marginBottom="8dp"/>
+                    android:layout_marginBottom="12dp"/>
 
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="Donut grafikon, line grafikoni i drugi statistički prikazi će biti implementirani u narednoj fazi."
-                    android:textSize="14sp"
-                    android:textColor="@android:color/darker_gray"
-                    android:gravity="center"
-                    android:layout_marginTop="8dp"/>
+                <com.github.mikephil.charting.charts.PieChart
+                    android:id="@+id/taskStatusPieChart"
+                    android:layout_width="match_parent"
+                    android:layout_height="350dp"/>
+
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 
