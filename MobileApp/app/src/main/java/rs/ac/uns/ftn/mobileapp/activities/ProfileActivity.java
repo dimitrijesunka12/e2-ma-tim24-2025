@@ -2,6 +2,8 @@ package rs.ac.uns.ftn.mobileapp.activities;
 
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.graphics.Bitmap;
+import android.graphics.Color;
 import android.os.Bundle;
 import android.view.View;
 import android.widget.ImageView;
@@ -14,6 +16,10 @@ import androidx.recyclerview.widget.RecyclerView;
 
 import com.google.android.material.button.MaterialButton;
 import com.google.firebase.auth.FirebaseAuth;
+import com.google.zxing.BarcodeFormat;
+import com.google.zxing.WriterException;
+import com.google.zxing.common.BitMatrix;
+import com.google.zxing.qrcode.QRCodeWriter;
 
 import java.util.List;
 
@@ -24,7 +30,7 @@ import rs.ac.uns.ftn.mobileapp.repositories.FirestoreUserRepository;
 
 public class ProfileActivity extends AppCompatActivity {
 
-    private ImageView avatarImageView;
+    private ImageView avatarImageView, qrCodeImageView;
     private TextView usernameTextView, titleTextView, levelTextView;
     private TextView xpTextView, ppTextView, coinsTextView, badgesTextView;
     private TextView noEquipmentTextView;
@@ -60,6 +66,7 @@ public class ProfileActivity extends AppCompatActivity {
 
     private void initializeViews() {
         avatarImageView = findViewById(R.id.avatarImageView);
+        qrCodeImageView = findViewById(R.id.qrCodeImageView);
         usernameTextView = findViewById(R.id.usernameTextView);
         titleTextView = findViewById(R.id.titleTextView);
         levelTextView = findViewById(R.id.levelTextView);
@@ -126,6 +133,12 @@ public class ProfileActivity extends AppCompatActivity {
         coinsTextView.setText(String.valueOf(user.getCoins()));
         badgesTextView.setText(String.valueOf(user.getBadgeCount()));
 
+        // Generate and display QR code with user's firebaseUid
+        Bitmap qrCodeBitmap = generateQRCode(user.getFirebaseUid());
+        if (qrCodeBitmap != null) {
+            qrCodeImageView.setImageBitmap(qrCodeBitmap);
+        }
+
         // Set equipment
         List<Equipment> equipment = user.getEquipment();
         if (equipment == null || equipment.isEmpty()) {
@@ -146,5 +159,32 @@ public class ProfileActivity extends AppCompatActivity {
         intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
         startActivity(intent);
         finish();
+    }
+
+    /**
+     * Generates QR code bitmap from user data
+     * QR code contains user's firebaseUid which can be used to identify and add the user as friend
+     */
+    private Bitmap generateQRCode(String data) {
+        QRCodeWriter qrCodeWriter = new QRCodeWriter();
+        try {
+            // Generate QR code matrix (512x512 pixels)
+            BitMatrix bitMatrix = qrCodeWriter.encode(data, BarcodeFormat.QR_CODE, 512, 512);
+            int width = bitMatrix.getWidth();
+            int height = bitMatrix.getHeight();
+
+            // Create bitmap from matrix
+            Bitmap bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.RGB_565);
+            for (int x = 0; x < width; x++) {
+                for (int y = 0; y < height; y++) {
+                    bitmap.setPixel(x, y, bitMatrix.get(x, y) ? Color.BLACK : Color.WHITE);
+                }
+            }
+            return bitmap;
+        } catch (WriterException e) {
+            e.printStackTrace();
+            Toast.makeText(this, "Greška pri generisanju QR koda", Toast.LENGTH_SHORT).show();
+            return null;
+        }
     }
 }
