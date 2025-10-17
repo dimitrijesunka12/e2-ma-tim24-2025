@@ -9,12 +9,13 @@ public class DatabaseHelper extends SQLiteOpenHelper {
 
     // Database name and version
     public static final String DATABASE_NAME = "mobileapp.db";
-    public static final int DATABASE_VERSION = 4;
+    public static final int DATABASE_VERSION = 6;
 
     // Table names
     public static final String TABLE_USERS = "users";
     public static final String TABLE_CATEGORIES = "categories";
     public static final String TABLE_TASKS = "tasks";
+    public static final String TABLE_TASK_OCCURRENCES = "task_occurrences";
 
     // Common columns
     public static final String COLUMN_ID = "id";
@@ -37,12 +38,19 @@ public class DatabaseHelper extends SQLiteOpenHelper {
     public static final String COLUMN_IMPORTANCE = "importance";
     public static final String COLUMN_TOTAL_XP = "total_xp";
     public static final String COLUMN_EXECUTION_TIME = "execution_time";
-    public static final String COLUMN_STATUS = "status";
     public static final String COLUMN_TASK_TYPE = "task_type";
     public static final String COLUMN_REPEAT_INTERVAL = "repeat_interval";
     public static final String COLUMN_REPEAT_UNIT = "repeat_unit";
     public static final String COLUMN_START_DATE = "start_date";
     public static final String COLUMN_END_DATE = "end_date";
+    public static final String COLUMN_DELETED_DATE = "deleted_date";
+
+    // TaskOccurrence table columns
+    public static final String COLUMN_OCCURRENCE_ID = "occurrence_id";
+    public static final String COLUMN_TASK_ID = "task_id";
+    public static final String COLUMN_OCCURRENCE_DATE = "occurrence_date";
+    public static final String COLUMN_STATUS = "status";
+    public static final String COLUMN_COMPLETED_AT = "completed_at";
 
     // SQL commands for creating tables
     private static final String CREATE_USERS_TABLE =
@@ -72,13 +80,23 @@ public class DatabaseHelper extends SQLiteOpenHelper {
                     COLUMN_IMPORTANCE + " TEXT NOT NULL, " +
                     COLUMN_TOTAL_XP + " INTEGER NOT NULL, " +
                     COLUMN_EXECUTION_TIME + " TEXT NOT NULL, " +
-                    COLUMN_STATUS + " TEXT NOT NULL DEFAULT 'ACTIVE', " +
                     COLUMN_TASK_TYPE + " TEXT NOT NULL, " +
                     COLUMN_REPEAT_INTERVAL + " INTEGER, " +
                     COLUMN_REPEAT_UNIT + " TEXT, " +
                     COLUMN_START_DATE + " TEXT, " +
                     COLUMN_END_DATE + " TEXT, " +
+                    COLUMN_DELETED_DATE + " TEXT, " +
                     "FOREIGN KEY(" + COLUMN_CATEGORY_ID + ") REFERENCES " + TABLE_CATEGORIES + "(" + COLUMN_ID + ")" +
+                    ");";
+
+    private static final String CREATE_TASK_OCCURRENCES_TABLE =
+            "CREATE TABLE " + TABLE_TASK_OCCURRENCES + " (" +
+                    COLUMN_OCCURRENCE_ID + " INTEGER PRIMARY KEY AUTOINCREMENT, " +
+                    COLUMN_TASK_ID + " INTEGER NOT NULL, " +
+                    COLUMN_OCCURRENCE_DATE + " TEXT NOT NULL, " +
+                    COLUMN_STATUS + " TEXT NOT NULL DEFAULT 'ACTIVE', " +
+                    COLUMN_COMPLETED_AT + " TEXT, " +
+                    "FOREIGN KEY(" + COLUMN_TASK_ID + ") REFERENCES " + TABLE_TASKS + "(" + COLUMN_ID + ") ON DELETE CASCADE" +
                     ");";
 
     public DatabaseHelper(Context context) {
@@ -95,10 +113,14 @@ public class DatabaseHelper extends SQLiteOpenHelper {
 
         db.execSQL(CREATE_TASKS_TABLE);
         Log.d("SQLite", "Table 'tasks' successfully created.");
+
+        db.execSQL(CREATE_TASK_OCCURRENCES_TABLE);
+        Log.d("SQLite", "Table 'task_occurrences' successfully created.");
     }
 
     @Override
     public void onUpgrade(SQLiteDatabase db, int oldVersion, int newVersion) {
+        db.execSQL("DROP TABLE IF EXISTS " + TABLE_TASK_OCCURRENCES);
         db.execSQL("DROP TABLE IF EXISTS " + TABLE_TASKS);
         db.execSQL("DROP TABLE IF EXISTS " + TABLE_CATEGORIES);
         db.execSQL("DROP TABLE IF EXISTS " + TABLE_USERS);

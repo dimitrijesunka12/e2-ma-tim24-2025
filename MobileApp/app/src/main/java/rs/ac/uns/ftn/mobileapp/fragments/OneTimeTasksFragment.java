@@ -17,12 +17,12 @@ import java.util.ArrayList;
 import java.util.List;
 
 import rs.ac.uns.ftn.mobileapp.R;
-import rs.ac.uns.ftn.mobileapp.activities.TaskDetailActivity;
-import rs.ac.uns.ftn.mobileapp.adapters.TaskCalendarAdapter;
-import rs.ac.uns.ftn.mobileapp.enums.TaskStatus;
+import rs.ac.uns.ftn.mobileapp.activities.TaskOccurrenceDetailActivity;
+import rs.ac.uns.ftn.mobileapp.adapters.TaskOccurrenceAdapter;
 import rs.ac.uns.ftn.mobileapp.models.Category;
 import rs.ac.uns.ftn.mobileapp.models.OneTimeTask;
 import rs.ac.uns.ftn.mobileapp.models.Task;
+import rs.ac.uns.ftn.mobileapp.models.TaskOccurrence;
 import rs.ac.uns.ftn.mobileapp.services.CategoryService;
 import rs.ac.uns.ftn.mobileapp.services.TaskService;
 
@@ -30,7 +30,7 @@ public class OneTimeTasksFragment extends Fragment {
 
     private RecyclerView recyclerViewTasks;
     private TextView textNoTasks;
-    private TaskCalendarAdapter adapter;
+    private TaskOccurrenceAdapter adapter;
 
     private TaskService taskService;
     private CategoryService categoryService;
@@ -59,40 +59,48 @@ public class OneTimeTasksFragment extends Fragment {
 
     private void setupRecyclerView() {
         recyclerViewTasks.setLayoutManager(new LinearLayoutManager(getContext()));
-        adapter = new TaskCalendarAdapter(new ArrayList<>(), categories, this::showTaskDetails);
+        adapter = new TaskOccurrenceAdapter(new ArrayList<>(), new ArrayList<>(), categories, this::showOccurrenceDetails);
         recyclerViewTasks.setAdapter(adapter);
     }
 
     private void loadTasks() {
         List<Task> allTasks = taskService.getTasksByUserId(USER_ID);
         List<Task> oneTimeTasks = new ArrayList<>();
+        List<TaskOccurrence> occurrences = new ArrayList<>();
 
-        // Filter: Show only current and future tasks (not DONE or CANCELED)
+        // Filter: Show only one-time tasks that are not deleted
         for (Task task : allTasks) {
             if (task instanceof OneTimeTask) {
-                TaskStatus status = task.getStatus();
-                // Include only ACTIVE, NOT_DONE, and PAUSED tasks
-                if (status == TaskStatus.ACTIVE || status == TaskStatus.NOT_DONE || status == TaskStatus.PAUSED) {
+                // Include only tasks that haven't been deleted
+                if (task.getDeletedDate() == null) {
                     oneTimeTasks.add(task);
+
+                    // Get the single occurrence for this one-time task
+                    List<TaskOccurrence> taskOccurrences = taskService.getOccurrencesByTaskId(task.getId());
+
+                    // Auto-mark old occurrences
+                    taskService.autoMarkOldOccurrences(taskOccurrences);
+
+                    occurrences.addAll(taskOccurrences);
                 }
             }
         }
 
-        if (oneTimeTasks.isEmpty()) {
+        if (occurrences.isEmpty()) {
             recyclerViewTasks.setVisibility(View.GONE);
             textNoTasks.setVisibility(View.VISIBLE);
             textNoTasks.setText("No current one-time tasks");
         } else {
             recyclerViewTasks.setVisibility(View.VISIBLE);
             textNoTasks.setVisibility(View.GONE);
-            adapter.updateTasks(oneTimeTasks);
+            adapter.updateOccurrences(occurrences, oneTimeTasks);
         }
     }
 
-    private void showTaskDetails(Task task) {
-        // Navigate to TaskDetailActivity
-        Intent intent = new Intent(getContext(), TaskDetailActivity.class);
-        intent.putExtra("TASK_ID", task.getId());
+    private void showOccurrenceDetails(TaskOccurrence occurrence) {
+        // Navigate to TaskOccurrenceDetailActivity
+        Intent intent = new Intent(getContext(), TaskOccurrenceDetailActivity.class);
+        intent.putExtra("OCCURRENCE_ID", occurrence.getOccurrenceId());
         startActivity(intent);
     }
 

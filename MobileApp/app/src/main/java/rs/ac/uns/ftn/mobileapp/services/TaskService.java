@@ -2,12 +2,15 @@ package rs.ac.uns.ftn.mobileapp.services;
 
 import android.content.Context;
 
+import java.time.LocalDate;
 import java.util.List;
 
 import rs.ac.uns.ftn.mobileapp.enums.TaskStatus;
 import rs.ac.uns.ftn.mobileapp.models.OneTimeTask;
 import rs.ac.uns.ftn.mobileapp.models.RepeatingTask;
 import rs.ac.uns.ftn.mobileapp.models.Task;
+import rs.ac.uns.ftn.mobileapp.models.TaskOccurrence;
+import rs.ac.uns.ftn.mobileapp.repositories.TaskOccurrenceRepository;
 import rs.ac.uns.ftn.mobileapp.repositories.TaskRepository;
 
 /**
@@ -16,9 +19,11 @@ import rs.ac.uns.ftn.mobileapp.repositories.TaskRepository;
  */
 public class TaskService {
     private TaskRepository taskRepository;
+    private TaskOccurrenceRepository occurrenceRepository;
 
     public TaskService(Context context) {
         this.taskRepository = new TaskRepository(context);
+        this.occurrenceRepository = new TaskOccurrenceRepository(context);
     }
 
     /**
@@ -32,7 +37,15 @@ public class TaskService {
             return -1;
         }
 
-        return taskRepository.insert(task);
+        long taskId = taskRepository.insert(task);
+        if (taskId > 0) {
+            // Create a single occurrence for today
+            // TODO: OneTimeTask should have an executionDate field
+            TaskOccurrence occurrence = new TaskOccurrence((int) taskId, LocalDate.now());
+            occurrenceRepository.insert(occurrence);
+        }
+
+        return taskId;
     }
 
     /**
@@ -59,7 +72,46 @@ public class TaskService {
             return -1; // Start date must be before end date
         }
 
-        return taskRepository.insert(task);
+        long taskId = taskRepository.insert(task);
+        if (taskId > 0) {
+            // Generate occurrences for the repeating task
+            generateOccurrences((int) taskId, task);
+        }
+
+        return taskId;
+    }
+
+    /**
+     * Generate TaskOccurrence records for a repeating task
+     * @param taskId Task ID
+     * @param task RepeatingTask
+     */
+    private void generateOccurrences(int taskId, RepeatingTask task) {
+        LocalDate currentDate = task.getStartDate();
+        LocalDate endDate = task.getEndDate();
+        int interval = task.getRepeatInterval();
+
+        int count = 0;
+        while (!currentDate.isAfter(endDate)) {
+            TaskOccurrence occurrence = new TaskOccurrence(taskId, currentDate);
+            occurrenceRepository.insert(occurrence);
+            count++;
+            android.util.Log.d("TaskService", "Created occurrence #" + count + " for date: " + currentDate);
+
+            // Calculate next occurrence date based on repeat unit
+            switch (task.getRepeatUnit()) {
+                case DAY:
+                    currentDate = currentDate.plusDays(interval);
+                    break;
+                case WEEK:
+                    currentDate = currentDate.plusWeeks(interval);
+                    break;
+                case MONTH:
+                    currentDate = currentDate.plusMonths(interval);
+                    break;
+            }
+        }
+        android.util.Log.d("TaskService", "Total occurrences created: " + count + " for task ID: " + taskId);
     }
 
     /**
@@ -76,12 +128,36 @@ public class TaskService {
     }
 
     /**
-     * Delete a task
+     * Delete a task (logical deletion)
+     * Sets deletedDate to today
+     * Cannot delete tasks if all occurrences are completed
      * @param id Task ID to delete
-     * @return Number of rows deleted
+     * @return Number of rows affected, or -1 if cannot delete
      */
     public int deleteTask(int id) {
-        return taskRepository.delete(id);
+        // Get task to check if it can be deleted
+        Task task = taskRepository.getById(id);
+        if (task == null) {
+            return 0; // Task not found
+        }
+
+        // Check if all occurrences are completed (DONE)
+        List<TaskOccurrence> occurrences = occurrenceRepository.getByTaskId(id);
+        boolean allCompleted = true;
+        for (TaskOccurrence occurrence : occurrences) {
+            if (occurrence.getStatus() != TaskStatus.DONE) {
+                allCompleted = false;
+                break;
+            }
+        }
+
+        // Cannot delete if all occurrences are completed
+        if (!occurrences.isEmpty() && allCompleted) {
+            return -1; // Return -1 to indicate cannot delete
+        }
+
+        // Perform logical deletion
+        return taskRepository.logicalDelete(id);
     }
 
     /**
@@ -120,99 +196,92 @@ public class TaskService {
     }
 
     /**
-     * Get completed tasks for a user
-     * @param userId User ID
-     * @return List of completed tasks
-     */
-    public List<Task> getCompletedTasks(int userId) {
-        return taskRepository.getCompletedTasksByUserId(userId);
-    }
-
-    /**
-     * Get pending (not completed) tasks for a user
-     * @param userId User ID
-     * @return List of pending tasks
-     */
-    public List<Task> getPendingTasks(int userId) {
-        return taskRepository.getPendingTasksByUserId(userId);
-    }
-
-    /**
-     * Mark a task as completed
-     * @param id Task ID
-     * @return Number of rows affected
-     */
-    public int markTaskAsCompleted(int id) {
-        return taskRepository.markAsCompleted(id);
-    }
-
-    /**
-     * Update task status
-     * @param id Task ID
+     * Update occurrence status
+     * @param occurrenceId Occurrence ID
      * @param status New status
      * @return Number of rows affected
      */
-    public int updateTaskStatus(int id, TaskStatus status) {
-        return taskRepository.updateStatus(id, status);
+    public int updateOccurrenceStatus(int occurrenceId, TaskStatus status) {
+        return occurrenceRepository.updateStatus(occurrenceId, status);
     }
 
     /**
-     * Mark task as done
-     * @param id Task ID
-     * @return Number of rows affected
+     * Get all occurrences for a specific date
+     * @param date Date to get occurrences for
+     * @return List of TaskOccurrence for the date
      */
-    public int markTaskAsDone(int id) {
-        return updateTaskStatus(id, TaskStatus.DONE);
+    public List<TaskOccurrence> getOccurrencesByDate(LocalDate date) {
+        return occurrenceRepository.getByDate(date);
     }
 
     /**
-     * Mark task as canceled
-     * @param id Task ID
-     * @return Number of rows affected
+     * Get all occurrences for a specific task
+     * @param taskId Task ID
+     * @return List of TaskOccurrence for the task
      */
-    public int markTaskAsCanceled(int id) {
-        return updateTaskStatus(id, TaskStatus.CANCELED);
+    public List<TaskOccurrence> getOccurrencesByTaskId(int taskId) {
+        return occurrenceRepository.getByTaskId(taskId);
     }
 
     /**
-     * Mark task as paused (only for repeating tasks)
-     * @param id Task ID
-     * @return Number of rows affected
+     * Get occurrence by ID
+     * @param occurrenceId Occurrence ID
+     * @return TaskOccurrence or null if not found
      */
-    public int markTaskAsPaused(int id) {
-        return updateTaskStatus(id, TaskStatus.PAUSED);
+    public TaskOccurrence getOccurrenceById(int occurrenceId) {
+        return occurrenceRepository.getById(occurrenceId);
     }
 
     /**
-     * Mark task as active
-     * @param id Task ID
-     * @return Number of rows affected
+     * Check if occurrence is older than 3 days and auto-mark as NOT_DONE if still ACTIVE
+     * @param occurrence TaskOccurrence to check
+     * @return true if was auto-marked, false otherwise
      */
-    public int markTaskAsActive(int id) {
-        return updateTaskStatus(id, TaskStatus.ACTIVE);
+    public boolean autoMarkOldOccurrence(TaskOccurrence occurrence) {
+        LocalDate today = LocalDate.now();
+        LocalDate occurrenceDate = occurrence.getOccurrenceDate();
+
+        // Calculate days difference
+        long daysDifference = java.time.temporal.ChronoUnit.DAYS.between(occurrenceDate, today);
+
+        // If more than 3 days old and still ACTIVE, mark as NOT_DONE
+        if (daysDifference > 3 && occurrence.getStatus() == TaskStatus.ACTIVE) {
+            occurrenceRepository.updateStatus(occurrence.getOccurrenceId(), TaskStatus.NOT_DONE);
+            occurrence.setStatus(TaskStatus.NOT_DONE);
+            android.util.Log.d("TaskService", "Auto-marked occurrence " + occurrence.getOccurrenceId() + " as NOT_DONE (age: " + daysDifference + " days)");
+            return true;
+        }
+
+        return false;
     }
 
     /**
-     * Get tasks by status
+     * Check and auto-mark all old active occurrences as NOT_DONE
+     * Should be called when loading occurrences
+     * @param occurrences List of occurrences to check
+     */
+    public void autoMarkOldOccurrences(List<TaskOccurrence> occurrences) {
+        for (TaskOccurrence occurrence : occurrences) {
+            autoMarkOldOccurrence(occurrence);
+        }
+    }
+
+    /**
+     * Calculate total XP earned by a user from completed occurrences
      * @param userId User ID
-     * @param status Task status
-     * @return List of tasks with the specified status
-     */
-    public List<Task> getTasksByStatus(int userId, TaskStatus status) {
-        return taskRepository.getTasksByStatus(userId, status);
-    }
-
-    /**
-     * Calculate total XP earned by a user
-     * @param userId User ID
-     * @return Total XP from completed tasks
+     * @return Total XP from completed task occurrences
      */
     public int calculateTotalXP(int userId) {
-        List<Task> completedTasks = getCompletedTasks(userId);
+        // Get all completed occurrences
+        List<TaskOccurrence> completedOccurrences = occurrenceRepository.getByStatus(TaskStatus.DONE);
         int totalXP = 0;
 
-        for (Task task : completedTasks) {
-            totalXP += task.getTotalXP();
+        // Filter by user and sum XP
+        for (TaskOccurrence occurrence : completedOccurrences) {
+            Task task = taskRepository.getById(occurrence.getTaskId());
+            if (task != null && task.getUserId() == userId) {
+                totalXP += task.getTotalXP();
+            }
         }
 
         return totalXP;
