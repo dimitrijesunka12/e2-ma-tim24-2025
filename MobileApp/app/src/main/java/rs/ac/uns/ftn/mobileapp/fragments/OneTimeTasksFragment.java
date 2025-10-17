@@ -70,21 +70,18 @@ public class OneTimeTasksFragment extends Fragment {
         List<Task> oneTimeTasks = new ArrayList<>();
         List<TaskOccurrence> occurrences = new ArrayList<>();
 
-        // Filter: Show only one-time tasks that are not deleted
+        // Filter: Show only one-time tasks
         for (Task task : allTasks) {
             if (task instanceof OneTimeTask) {
-                // Include only tasks that haven't been deleted
-                if (task.getDeletedDate() == null) {
-                    oneTimeTasks.add(task);
+                oneTimeTasks.add(task);
 
-                    // Get the single occurrence for this one-time task
-                    List<TaskOccurrence> taskOccurrences = taskService.getOccurrencesByTaskId(task.getId());
+                // Get the single occurrence for this one-time task
+                List<TaskOccurrence> taskOccurrences = taskService.getOccurrencesByTaskId(task.getId());
 
-                    // Auto-mark old occurrences
-                    taskService.autoMarkOldOccurrences(taskOccurrences);
+                // Auto-mark old occurrences
+                taskService.autoMarkOldOccurrences(taskOccurrences);
 
-                    occurrences.addAll(taskOccurrences);
-                }
+                occurrences.addAll(taskOccurrences);
             }
         }
 

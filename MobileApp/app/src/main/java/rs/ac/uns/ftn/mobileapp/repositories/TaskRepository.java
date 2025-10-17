@@ -65,13 +65,6 @@ public class TaskRepository {
         values.put(DatabaseHelper.COLUMN_TOTAL_XP, task.getTotalXP());
         values.put(DatabaseHelper.COLUMN_EXECUTION_TIME, task.getExecutionTime().toString());
 
-        // Handle deletedDate (nullable)
-        if (task.getDeletedDate() != null) {
-            values.put(DatabaseHelper.COLUMN_DELETED_DATE, task.getDeletedDate().toString());
-        } else {
-            values.putNull(DatabaseHelper.COLUMN_DELETED_DATE);
-        }
-
         return values;
     }
 
@@ -216,15 +209,6 @@ public class TaskRepository {
 
         task.setId(id);
 
-        // Read deletedDate (nullable)
-        int deletedDateIndex = cursor.getColumnIndex(DatabaseHelper.COLUMN_DELETED_DATE);
-        if (deletedDateIndex != -1 && !cursor.isNull(deletedDateIndex)) {
-            String deletedDateStr = cursor.getString(deletedDateIndex);
-            if (deletedDateStr != null && !deletedDateStr.isEmpty()) {
-                task.setDeletedDate(LocalDate.parse(deletedDateStr));
-            }
-        }
-
         return task;
     }
 
@@ -265,22 +249,5 @@ public class TaskRepository {
         );
         db.close();
         return rowsDeleted;
-    }
-
-    // Logical deletion - sets deletedDate to today
-    public int logicalDelete(int id) {
-        SQLiteDatabase db = dbHelper.getWritableDatabase();
-        ContentValues values = new ContentValues();
-        values.put(DatabaseHelper.COLUMN_DELETED_DATE, LocalDate.now().toString());
-
-        int rowsAffected = db.update(
-                DatabaseHelper.TABLE_TASKS,
-                values,
-                DatabaseHelper.COLUMN_ID + " = ?",
-                new String[]{String.valueOf(id)}
-        );
-
-        db.close();
-        return rowsAffected;
     }
 }

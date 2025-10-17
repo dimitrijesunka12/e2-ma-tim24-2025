@@ -73,18 +73,15 @@ public class RepeatingTasksFragment extends Fragment {
         List<TaskOccurrence> occurrences = new ArrayList<>();
         LocalDate today = LocalDate.now();
 
-        // Filter repeating tasks: Show only current and future tasks that are not deleted
+        // Filter repeating tasks: Show only current and future tasks
         for (Task task : allTasks) {
             if (task instanceof RepeatingTask) {
                 RepeatingTask repeatingTask = (RepeatingTask) task;
 
-                // Include task if:
-                // 1. Not deleted (deletedDate is null)
-                // 2. End date is today or in the future (not past)
-                boolean isNotDeleted = (task.getDeletedDate() == null);
+                // Include task if end date is today or in the future (not past)
                 boolean isCurrentOrFuture = !repeatingTask.getEndDate().isBefore(today);
 
-                if (isNotDeleted && isCurrentOrFuture) {
+                if (isCurrentOrFuture) {
                     repeatingTasks.add(task);
 
                     // Get all occurrences for this task

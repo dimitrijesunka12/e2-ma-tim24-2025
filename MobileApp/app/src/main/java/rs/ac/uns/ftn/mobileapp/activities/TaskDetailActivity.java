@@ -112,14 +112,9 @@ public class TaskDetailActivity extends AppCompatActivity {
         // Basic information
         textTaskName.setText(task.getName());
 
-        // Show task-level status (deleted or active)
-        if (task.getDeletedDate() != null) {
-            textTaskStatus.setText("Status: Deleted");
-            textTaskStatus.setTextColor(Color.parseColor("#F44336")); // Red
-        } else {
-            textTaskStatus.setText("Status: Active");
-            textTaskStatus.setTextColor(Color.parseColor("#4CAF50")); // Green
-        }
+        // Show task status
+        textTaskStatus.setText("Status: Active");
+        textTaskStatus.setTextColor(Color.parseColor("#4CAF50")); // Green
 
         // Description
         if (task.getDescription() != null && !task.getDescription().isEmpty()) {
