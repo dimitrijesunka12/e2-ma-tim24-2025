@@ -164,7 +164,7 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="⭐ Ukupno XP"
+                    android:text="⭐ XP (7 dana)"
                     android:textSize="18sp"
                     android:textStyle="bold"
                     android:textColor="@color/black"
@@ -182,7 +182,7 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Osvojenih poena"
+                    android:text="Osvojeno u poslednjih 7 dana"
                     android:textSize="14sp"
                     android:textColor="@android:color/darker_gray"/>
             </LinearLayout>
@@ -246,6 +246,37 @@
                     android:id="@+id/taskStatusPieChart"
                     android:layout_width="match_parent"
                     android:layout_height="350dp"/>
+
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+
+        <!-- Average Difficulty Line Chart Card -->
+        <com.google.android.material.card.MaterialCardView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="16dp"
+            app:cardElevation="4dp"
+            app:cardCornerRadius="12dp">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:padding="16dp">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="📉 Prosečna težina zadataka (7 dana)"
+                    android:textSize="18sp"
+                    android:textStyle="bold"
+                    android:textColor="@color/black"
+                    android:layout_marginBottom="12dp"/>
+
+                <com.github.mikephil.charting.charts.LineChart
+                    android:id="@+id/difficultyLineChart"
+                    android:layout_width="match_parent"
+                    android:layout_height="300dp"/>
 
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>

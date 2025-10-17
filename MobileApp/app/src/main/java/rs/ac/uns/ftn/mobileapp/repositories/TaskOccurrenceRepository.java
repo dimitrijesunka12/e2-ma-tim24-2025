@@ -376,6 +376,136 @@ public class TaskOccurrenceRepository {
         return totalCount;
     }
 
+    /**
+     * Get average difficulty XP for completed tasks on a specific date for a specific user
+     * Returns 0.0 if no tasks were completed on that date
+     *
+     * @param date The date to calculate average for
+     * @param firebaseUid User's Firebase UID
+     * @return Average difficulty XP (0.0 if no completed tasks)
+     */
+    public float getAverageDifficultyXpForDate(LocalDate date, String firebaseUid) {
+        SQLiteDatabase db = dbHelper.getReadableDatabase();
+        float averageXp = 0.0f;
+
+        // Query to get all difficulty values for DONE occurrences on the specified date
+        // We need to manually map difficulty enum names to XP values in the query
+        String query = "SELECT t." + DatabaseHelper.COLUMN_DIFFICULTY + " " +
+                "FROM " + DatabaseHelper.TABLE_TASK_OCCURRENCES + " toc " +
+                "INNER JOIN " + DatabaseHelper.TABLE_TASKS + " t ON toc." + DatabaseHelper.COLUMN_TASK_ID + " = t." + DatabaseHelper.COLUMN_ID +
+                " WHERE toc." + DatabaseHelper.COLUMN_STATUS + " = ? " +
+                "   AND toc." + DatabaseHelper.COLUMN_OCCURRENCE_DATE + " = ? " +
+                "   AND t." + DatabaseHelper.COLUMN_FIREBASE_UID_TASK + " = ?";
+
+        Cursor cursor = db.rawQuery(query, new String[]{TaskStatus.DONE.name(), date.toString(), firebaseUid});
+
+        int totalXp = 0;
+        int count = 0;
+
+        if (cursor.moveToFirst()) {
+            do {
+                String difficultyStr = cursor.getString(0);
+                // Map difficulty enum to XP value
+                int xp = getDifficultyXp(difficultyStr);
+                totalXp += xp;
+                count++;
+            } while (cursor.moveToNext());
+        }
+
+        cursor.close();
+        db.close();
+
+        // Calculate average
+        if (count > 0) {
+            averageXp = (float) totalXp / count;
+        }
+
+        return averageXp;
+    }
+
+    /**
+     * Helper method to map difficulty enum name to XP value
+     * This mirrors the Difficulty enum XP values
+     */
+    private int getDifficultyXp(String difficulty) {
+        if (difficulty == null) {
+            return 0;
+        }
+
+        switch (difficulty.toUpperCase()) {
+            case "VERY_EASY":
+                return 1;
+            case "EASY":
+                return 3;
+            case "HARD":
+                return 7;
+            case "EXTREMELY_HARD":
+                return 10;
+            default:
+                return 0;
+        }
+    }
+
+    /**
+     * Get total XP earned from completed tasks in the last 7 days
+     * @param firebaseUid User's Firebase UID
+     * @return Total XP from last 7 days
+     */
+    public int getXpFromLast7Days(String firebaseUid) {
+        SQLiteDatabase db = dbHelper.getReadableDatabase();
+        int totalXp = 0;
+
+        // Calculate date 7 days ago
+        LocalDate sevenDaysAgo = LocalDate.now().minusDays(7);
+
+        // Query to get all DONE tasks from last 7 days
+        String query = "SELECT t." + DatabaseHelper.COLUMN_DIFFICULTY + ", t." + DatabaseHelper.COLUMN_IMPORTANCE + " " +
+                "FROM " + DatabaseHelper.TABLE_TASK_OCCURRENCES + " toc " +
+                "INNER JOIN " + DatabaseHelper.TABLE_TASKS + " t ON toc." + DatabaseHelper.COLUMN_TASK_ID + " = t." + DatabaseHelper.COLUMN_ID +
+                " WHERE toc." + DatabaseHelper.COLUMN_STATUS + " = ? " +
+                "   AND toc." + DatabaseHelper.COLUMN_OCCURRENCE_DATE + " >= ? " +
+                "   AND t." + DatabaseHelper.COLUMN_FIREBASE_UID_TASK + " = ?";
+
+        Cursor cursor = db.rawQuery(query, new String[]{TaskStatus.DONE.name(), sevenDaysAgo.toString(), firebaseUid});
+
+        if (cursor.moveToFirst()) {
+            do {
+                String difficultyStr = cursor.getString(0);
+                String importanceStr = cursor.getString(1);
+
+                // Calculate XP from difficulty and importance
+                int difficultyXp = getDifficultyXp(difficultyStr);
+                int importanceXp = getImportanceXp(importanceStr);
+
+                totalXp += (difficultyXp + importanceXp);
+            } while (cursor.moveToNext());
+        }
+
+        cursor.close();
+        db.close();
+        return totalXp;
+    }
+
+    /**
+     * Helper method to map importance enum name to XP value
+     */
+    private int getImportanceXp(String importance) {
+        if (importance == null) {
+            return 0;
+        }
+
+        switch (importance.toUpperCase()) {
+            case "LOW":
+                return 1;
+            case "MEDIUM":
+                return 3;
+            case "HIGH":
+                return 5;
+            default:
+                return 0;
+        }
+    }
+
     // Helper method to convert Cursor to TaskOccurrence
     private TaskOccurrence cursorToOccurrence(Cursor cursor) {
         int occurrenceId = cursor.getInt(cursor.getColumnIndexOrThrow(DatabaseHelper.COLUMN_OCCURRENCE_ID));
