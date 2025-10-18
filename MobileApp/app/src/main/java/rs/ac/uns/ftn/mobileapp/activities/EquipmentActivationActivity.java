@@ -1,5 +1,6 @@
 package rs.ac.uns.ftn.mobileapp.activities;
 
+import android.content.Intent;
 import android.os.Bundle;
 import android.view.View;
 import android.widget.Button;
@@ -218,7 +219,16 @@ public class EquipmentActivationActivity extends AppCompatActivity
             return;
         }
 
-        // Process all equipped items
+        // FIRST: Collect equipped equipment IDs to pass to BossBattleActivity
+        // This must be done BEFORE removing items from inventory
+        List<String> equippedEquipmentIds = new ArrayList<>();
+        for (UserEquipment equipment : inventory) {
+            if (equipment.isEquipped()) {
+                equippedEquipmentIds.add(equipment.getEquipmentId());
+            }
+        }
+
+        // THEN: Process all equipped items and mark depleted ones for removal
         List<UserEquipment> itemsToRemove = new ArrayList<>();
 
         for (UserEquipment userEquipment : inventory) {
@@ -262,8 +272,12 @@ public class EquipmentActivationActivity extends AppCompatActivity
                                     Toast.LENGTH_SHORT).show();
                         }
 
-                        // Navigate back to main screen
-                        // When battle activity is implemented, navigate there instead
+                        // Navigate to BossBattleActivity with equipped items
+                        Intent intent = new Intent(EquipmentActivationActivity.this, BossBattleActivity.class);
+                        intent.putExtra("BOSS_LEVEL", currentUser.getLevel());
+                        intent.putStringArrayListExtra("EQUIPPED_EQUIPMENT_IDS",
+                                new ArrayList<>(equippedEquipmentIds));
+                        startActivity(intent);
                         finish();
                     }
 
