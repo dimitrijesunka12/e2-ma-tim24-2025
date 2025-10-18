@@ -60,6 +60,9 @@
         <activity
             android:name=".activities.ShopActivity"
             android:exported="false" />
+        <activity
+            android:name=".activities.EquipmentActivationActivity"
+            android:exported="false" />
     </application>
 
 </manifest>

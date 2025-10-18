@@ -20,6 +20,7 @@ import rs.ac.uns.ftn.mobileapp.activities.LoginActivity;
 import rs.ac.uns.ftn.mobileapp.activities.ProfileActivity;
 import rs.ac.uns.ftn.mobileapp.activities.RegistrationActivity;
 import rs.ac.uns.ftn.mobileapp.activities.ShopActivity;
+import rs.ac.uns.ftn.mobileapp.activities.EquipmentActivationActivity;
 
 public class MainActivity extends AppCompatActivity {
 
@@ -28,6 +29,7 @@ public class MainActivity extends AppCompatActivity {
     private Button btnLogout;
     private Button btnProfile;
     private Button btnShop;
+    private Button btnStartBattle;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -48,6 +50,7 @@ public class MainActivity extends AppCompatActivity {
         btnViewTaskList = findViewById(R.id.btn_view_task_list);
         btnProfile = findViewById(R.id.btn_profile);
         btnShop = findViewById(R.id.btn_shop);
+        btnStartBattle = findViewById(R.id.btn_start_battle);
         btnLogout = findViewById(R.id.btn_logout);
 
         // Set click listener to launch RegistrationActivity
@@ -89,6 +92,12 @@ public class MainActivity extends AppCompatActivity {
         // Set click listener to launch ShopActivity
         btnShop.setOnClickListener(v -> {
             Intent intent = new Intent(MainActivity.this, ShopActivity.class);
+            startActivity(intent);
+        });
+
+        // Set click listener to launch EquipmentActivationActivity
+        btnStartBattle.setOnClickListener(v -> {
+            Intent intent = new Intent(MainActivity.this, EquipmentActivationActivity.class);
             startActivity(intent);
         });
 
