@@ -58,7 +58,7 @@ public class FirestoreUserRepository {
         userData.put("xpRequiredForNextLevel", user.getXpRequiredForNextLevel());
         userData.put("coins", user.getCoins());
         userData.put("badgeCount", user.getBadgeCount());
-        userData.put("equipment", user.getEquipment());
+        userData.put("inventory", user.getInventory());
 
         db.collection(COLLECTION_USERS)
                 .document(user.getFirebaseUid())
@@ -175,13 +175,47 @@ public class FirestoreUserRepository {
         user.setCoins(doc.contains("coins") ? doc.getLong("coins").intValue() : 0);
         user.setBadgeCount(doc.contains("badgeCount") ? doc.getLong("badgeCount").intValue() : 0);
 
-        // Equipment - handle null/missing gracefully
-        if (doc.contains("equipment") && doc.get("equipment") != null) {
-            // TODO: Parse equipment list when needed
-            // For now, initialize empty list
-            user.setEquipment(new java.util.ArrayList<>());
+        // Inventory - handle null/missing gracefully
+        if (doc.contains("inventory") && doc.get("inventory") != null) {
+            try {
+                java.util.List<java.util.Map<String, Object>> inventoryList =
+                    (java.util.List<java.util.Map<String, Object>>) doc.get("inventory");
+
+                java.util.List<rs.ac.uns.ftn.mobileapp.models.UserEquipment> inventory =
+                    new java.util.ArrayList<>();
+
+                if (inventoryList != null) {
+                    for (java.util.Map<String, Object> item : inventoryList) {
+                        rs.ac.uns.ftn.mobileapp.models.UserEquipment userEquipment =
+                            new rs.ac.uns.ftn.mobileapp.models.UserEquipment();
+
+                        if (item.get("id") != null) {
+                            userEquipment.setId((String) item.get("id"));
+                        }
+                        if (item.get("equipmentId") != null) {
+                            userEquipment.setEquipmentId((String) item.get("equipmentId"));
+                        }
+                        if (item.get("equipped") != null) {
+                            userEquipment.setEquipped((Boolean) item.get("equipped"));
+                        }
+                        if (item.get("remainingUses") != null) {
+                            Long uses = (Long) item.get("remainingUses");
+                            userEquipment.setRemainingUses(uses.intValue());
+                        }
+                        if (item.get("acquiredAt") != null) {
+                            userEquipment.setAcquiredAt((Long) item.get("acquiredAt"));
+                        }
+
+                        inventory.add(userEquipment);
+                    }
+                }
+                user.setInventory(inventory);
+            } catch (Exception e) {
+                Log.e(TAG, "Error parsing inventory", e);
+                user.setInventory(new java.util.ArrayList<>());
+            }
         } else {
-            user.setEquipment(new java.util.ArrayList<>());
+            user.setInventory(new java.util.ArrayList<>());
         }
 
         // Statistics fields with default values if not present

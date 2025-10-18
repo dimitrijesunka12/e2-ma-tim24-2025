@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="wrap_content"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:padding="8dp"
+    android:gravity="center">
+
+    <!-- Equipment Image with Badge -->
+    <FrameLayout
+        android:layout_width="60dp"
+        android:layout_height="60dp">
+
+        <ImageView
+            android:id="@+id/equipmentImageView"
+            android:layout_width="60dp"
+            android:layout_height="60dp"
+            android:contentDescription="Equipment"
+            android:scaleType="fitCenter"/>
+
+        <!-- Quantity Badge -->
+        <TextView
+            android:id="@+id/quantityBadgeTextView"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="top|end"
+            android:background="@android:color/holo_red_dark"
+            android:text="2"
+            android:textColor="@color/white"
+            android:textSize="12sp"
+            android:textStyle="bold"
+            android:paddingStart="4dp"
+            android:paddingEnd="4dp"
+            android:paddingTop="2dp"
+            android:paddingBottom="2dp"
+            android:minWidth="20dp"
+            android:gravity="center"
+            android:visibility="gone"/>
+    </FrameLayout>
+
+    <!-- Equipment Name -->
+    <TextView
+        android:id="@+id/equipmentNameTextView"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="Napitak"
+        android:textSize="12sp"
+        android:textColor="@color/black"
+        android:maxLines="2"
+        android:ellipsize="end"
+        android:gravity="center"
+        android:layout_marginTop="4dp"/>
+
+</LinearLayout>

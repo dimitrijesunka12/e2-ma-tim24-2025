@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Boots: +40% chance for extra attack -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="80dp"
+    android:height="80dp"
+    android:viewportWidth="100"
+    android:viewportHeight="100">
+
+    <!-- Left boot -->
+    <path
+        android:fillColor="#5D4037"
+        android:pathData="M25,50 L25,65 L20,70 L20,75 L35,75 L35,70 L32,65 L32,50 Z"/>
+
+    <!-- Left boot sole -->
+    <path
+        android:fillColor="#3E2723"
+        android:pathData="M20,75 L35,75 L35,78 L20,78 Z"/>
+
+    <!-- Left boot laces -->
+    <path
+        android:strokeColor="#8D6E63"
+        android:strokeWidth="1.5"
+        android:pathData="M26,52 L31,52 M26,55 L31,55 M26,58 L31,58"/>
+
+    <!-- Right boot -->
+    <path
+        android:fillColor="#5D4037"
+        android:pathData="M68,50 L68,65 L65,70 L65,75 L80,75 L80,70 L75,65 L75,50 Z"/>
+
+    <!-- Right boot sole -->
+    <path
+        android:fillColor="#3E2723"
+        android:pathData="M65,75 L80,75 L80,78 L65,78 Z"/>
+
+    <!-- Right boot laces -->
+    <path
+        android:strokeColor="#8D6E63"
+        android:strokeWidth="1.5"
+        android:pathData="M69,52 L74,52 M69,55 L74,55 M69,58 L74,58"/>
+
+    <!-- Speed lines (to indicate speed boost) -->
+    <path
+        android:strokeColor="#4CAF50"
+        android:strokeWidth="2"
+        android:pathData="M45,45 L55,45 M43,50 L53,50 M45,55 L55,55"
+        android:strokeLineCap="round"/>
+</vector>

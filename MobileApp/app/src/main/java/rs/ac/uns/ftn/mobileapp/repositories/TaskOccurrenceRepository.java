@@ -440,7 +440,7 @@ public class TaskOccurrenceRepository {
             case "HARD":
                 return 7;
             case "EXTREMELY_HARD":
-                return 10;
+                return 20;
             default:
                 return 0;
         }
@@ -495,12 +495,14 @@ public class TaskOccurrenceRepository {
         }
 
         switch (importance.toUpperCase()) {
-            case "LOW":
+            case "NORMAL":
                 return 1;
-            case "MEDIUM":
+            case "IMPORTANT":
                 return 3;
-            case "HIGH":
-                return 5;
+            case "EXTREMLY_IMPORTANT":
+                return 10;
+            case "SPECIAL":
+                return 100;
             default:
                 return 0;
         }

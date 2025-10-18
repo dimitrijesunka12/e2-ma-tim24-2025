@@ -55,10 +55,10 @@
             android:name=".activities.ChangePasswordActivity"
             android:exported="false" />
         <activity
-            android:name=".activities.LevelProgressionActivity"
+            android:name=".activities.StatisticsActivity"
             android:exported="false" />
         <activity
-            android:name=".activities.StatisticsActivity"
+            android:name=".activities.ShopActivity"
             android:exported="false" />
     </application>
 
