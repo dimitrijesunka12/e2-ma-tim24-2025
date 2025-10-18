@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="200dp"
+    android:height="200dp"
+    android:viewportWidth="200"
+    android:viewportHeight="200">
+
+    <!-- Placeholder Boss Icon - Replace with actual boss sprites -->
+    <path
+        android:fillColor="#FF4444"
+        android:pathData="M100,40 L120,80 L140,70 L130,100 L150,120 L120,130 L130,160 L100,140 L70,160 L80,130 L50,120 L70,100 L60,70 L80,80 Z" />
+
+    <path
+        android:fillColor="#8B0000"
+        android:pathData="M100,50 C85,50 75,65 75,80 C75,95 85,105 100,105 C115,105 125,95 125,80 C125,65 115,50 100,50 Z" />
+</vector>

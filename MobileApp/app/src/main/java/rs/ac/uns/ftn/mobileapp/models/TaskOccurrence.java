@@ -11,6 +11,8 @@ public class TaskOccurrence {
     private LocalDate occurrenceDate;
     private TaskStatus status;
     private LocalDateTime completedAt;
+    private boolean isIncludedInUserXp; // Da li je task uračunat u XP (prošao quota check)
+    private int userLevelWhenCreated; // User level kada je task kreiran (za etapu)
 
     // Reference to the parent task (for easy access to task details)
     private Task task;
@@ -20,6 +22,8 @@ public class TaskOccurrence {
         this.occurrenceDate = occurrenceDate;
         this.status = TaskStatus.ACTIVE;
         this.completedAt = null;
+        this.isIncludedInUserXp = false; // Default false
+        this.userLevelWhenCreated = 1; // Default level 1 (biće setovan kasnije)
     }
 
     public TaskOccurrence(int taskId, LocalDate occurrenceDate, TaskStatus status) {
@@ -27,6 +31,8 @@ public class TaskOccurrence {
         this.occurrenceDate = occurrenceDate;
         this.status = status;
         this.completedAt = null;
+        this.isIncludedInUserXp = false; // Default false
+        this.userLevelWhenCreated = 1; // Default level 1 (biće setovan kasnije)
     }
 
     public int getOccurrenceId() {
@@ -67,6 +73,22 @@ public class TaskOccurrence {
 
     public void setCompletedAt(LocalDateTime completedAt) {
         this.completedAt = completedAt;
+    }
+
+    public boolean isIncludedInUserXp() {
+        return isIncludedInUserXp;
+    }
+
+    public void setIncludedInUserXp(boolean includedInUserXp) {
+        isIncludedInUserXp = includedInUserXp;
+    }
+
+    public int getUserLevelWhenCreated() {
+        return userLevelWhenCreated;
+    }
+
+    public void setUserLevelWhenCreated(int userLevelWhenCreated) {
+        this.userLevelWhenCreated = userLevelWhenCreated;
     }
 
     public Task getTask() {

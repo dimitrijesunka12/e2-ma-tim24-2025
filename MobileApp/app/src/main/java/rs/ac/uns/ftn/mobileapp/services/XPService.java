@@ -80,12 +80,17 @@ public class XPService {
         checkQuota(firebaseUid, task, occurrence, new QuotaCheckListener() {
             @Override
             public void onAllowed() {
-                // Quota OK, proceed with awarding XP
+                // Quota OK, mark task as included in user XP
+                occurrenceRepository.markAsIncludedInUserXp(occurrenceId, true);
+
+                // Proceed with awarding XP
                 awardXp(firebaseUid, task, listener);
             }
 
             @Override
             public void onExceeded(String message) {
+                // Quota exceeded, ensure flag is false (should already be default false)
+                occurrenceRepository.markAsIncludedInUserXp(occurrenceId, false);
                 listener.onQuotaExceeded(message);
             }
 
