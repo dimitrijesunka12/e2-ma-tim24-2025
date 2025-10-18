@@ -20,13 +20,18 @@ import rs.ac.uns.ftn.mobileapp.models.Category;
 import rs.ac.uns.ftn.mobileapp.models.RepeatingTask;
 import rs.ac.uns.ftn.mobileapp.models.Task;
 import rs.ac.uns.ftn.mobileapp.models.TaskOccurrence;
+ import com.google.firebase.auth.FirebaseAuth;
+
 import rs.ac.uns.ftn.mobileapp.services.CategoryService;
 import rs.ac.uns.ftn.mobileapp.services.TaskService;
+import rs.ac.uns.ftn.mobileapp.services.XPService;
 
 public class TaskOccurrenceDetailActivity extends AppCompatActivity {
 
     private TaskService taskService;
     private CategoryService categoryService;
+    private XPService xpService;
+    private FirebaseAuth firebaseAuth;
     private Task task;
     private TaskOccurrence occurrence;
 
@@ -60,6 +65,8 @@ public class TaskOccurrenceDetailActivity extends AppCompatActivity {
         // Initialize services
         taskService = new TaskService(this);
         categoryService = new CategoryService(this);
+        xpService = new XPService(this);
+        firebaseAuth = FirebaseAuth.getInstance();
 
         // Initialize views
         initializeViews();
@@ -290,11 +297,41 @@ public class TaskOccurrenceDetailActivity extends AppCompatActivity {
     private void setupButtonListeners() {
         // Mark as Done
         buttonMarkDone.setOnClickListener(v -> {
+            // First, update the status to DONE
             int result = taskService.updateOccurrenceStatus(occurrence.getOccurrenceId(), TaskStatus.DONE);
             if (result > 0) {
                 occurrence.setStatus(TaskStatus.DONE);
-                Toast.makeText(this, "Task marked as done!", Toast.LENGTH_SHORT).show();
-                displayOccurrenceDetails(); // Refresh display
+
+                // Then, try to award XP (with quota check)
+                String firebaseUid = firebaseAuth.getCurrentUser().getUid();
+                xpService.awardXpForCompletedTask(firebaseUid, task.getId(), occurrence.getOccurrenceId(),
+                        new XPService.OnXpAwardedListener() {
+                            @Override
+                            public void onSuccess(int xpAwarded, boolean leveledUp) {
+                                String message = "Task marked as done! +" + xpAwarded + " XP";
+                                if (leveledUp) {
+                                    message += " 🎉 LEVEL UP!";
+                                }
+                                Toast.makeText(TaskOccurrenceDetailActivity.this, message, Toast.LENGTH_LONG).show();
+                                displayOccurrenceDetails(); // Refresh display
+                            }
+
+                            @Override
+                            public void onQuotaExceeded(String message) {
+                                // Task is done but no XP awarded due to quota
+                                Toast.makeText(TaskOccurrenceDetailActivity.this,
+                                        "Task marked as done! (No XP: " + message + ")", Toast.LENGTH_LONG).show();
+                                displayOccurrenceDetails(); // Refresh display
+                            }
+
+                            @Override
+                            public void onFailure(Exception e) {
+                                // Task is done but XP failed to award
+                                Toast.makeText(TaskOccurrenceDetailActivity.this,
+                                        "Task marked as done! (XP error: " + e.getMessage() + ")", Toast.LENGTH_SHORT).show();
+                                displayOccurrenceDetails(); // Refresh display
+                            }
+                        });
             } else {
                 Toast.makeText(this, "Failed to update status", Toast.LENGTH_SHORT).show();
             }

@@ -9,7 +9,7 @@ public class DatabaseHelper extends SQLiteOpenHelper {
 
     // Database name and version
     public static final String DATABASE_NAME = "mobileapp.db";
-    public static final int DATABASE_VERSION = 8;  // Incremented for deleted_date removal
+    public static final int DATABASE_VERSION = 9;  // Incremented for deleted_date removal
 
     // Table names
     public static final String TABLE_USERS = "users";
