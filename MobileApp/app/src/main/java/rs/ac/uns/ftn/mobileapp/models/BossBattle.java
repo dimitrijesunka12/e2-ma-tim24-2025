@@ -34,13 +34,13 @@ public class BossBattle {
 
     // Konstruktor za novu borbu
     public BossBattle(String id, String userId, String bossId, int bossMaxHP,
-                      double successRate, int playerPP) {
+                      double successRate, int playerPP, int attacksRemaining) {
         this.id = id;
         this.userId = userId;
         this.bossId = bossId;
         this.bossCurrentHP = bossMaxHP;
         this.attacksUsed = 0;
-        this.attacksRemaining = 5;
+        this.attacksRemaining = attacksRemaining;
         this.successRate = successRate;
         this.playerPP = playerPP;
         this.status = BattleStatus.IN_PROGRESS;
