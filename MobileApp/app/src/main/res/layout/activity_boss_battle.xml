@@ -1,0 +1,329 @@
+<?xml version="1.0" encoding="utf-8"?>
+<RelativeLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="#1a1a2e"
+    android:padding="16dp"
+    tools:context=".activities.BossBattleActivity">
+
+    <!-- Boss Image (Animated - idle/hit sprites) -->
+    <ImageView
+        android:id="@+id/img_boss"
+        android:layout_width="250dp"
+        android:layout_height="250dp"
+        android:layout_centerHorizontal="true"
+        android:layout_marginTop="20dp"
+        android:contentDescription="Boss Illustration"
+        android:scaleType="fitCenter" />
+
+    <!-- Boss HP Bar Container -->
+    <LinearLayout
+        android:id="@+id/layout_boss_hp"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_below="@id/img_boss"
+        android:layout_marginTop="20dp"
+        android:orientation="vertical">
+
+        <TextView
+            android:id="@+id/txt_boss_hp_label"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="BOSS HP"
+            android:textColor="#FF4444"
+            android:textSize="14sp"
+            android:textStyle="bold" />
+
+        <!-- Boss HP Bar Background -->
+        <FrameLayout
+            android:layout_width="match_parent"
+            android:layout_height="32dp"
+            android:layout_marginTop="6dp"
+            android:background="#2a2a3e">
+
+            <!-- Boss HP Bar (Red - fills based on current HP) -->
+            <View
+                android:id="@+id/view_boss_hp_bar"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:background="#FF0000"
+                android:layout_margin="2dp" />
+
+            <!-- Boss HP Text -->
+            <TextView
+                android:id="@+id/txt_boss_hp"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center"
+                android:text="200 / 200"
+                android:textColor="#FFFFFF"
+                android:textSize="16sp"
+                android:textStyle="bold"
+                android:shadowColor="#000000"
+                android:shadowDx="1"
+                android:shadowDy="1"
+                android:shadowRadius="2" />
+        </FrameLayout>
+    </LinearLayout>
+
+    <!-- Player PP Bar Container -->
+    <LinearLayout
+        android:id="@+id/layout_player_pp"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_below="@id/layout_boss_hp"
+        android:layout_marginTop="16dp"
+        android:orientation="vertical">
+
+        <TextView
+            android:id="@+id/txt_player_pp_label"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="YOUR POWER (PP)"
+            android:textColor="#4488FF"
+            android:textSize="14sp"
+            android:textStyle="bold" />
+
+        <!-- Player PP Bar Background -->
+        <FrameLayout
+            android:layout_width="match_parent"
+            android:layout_height="32dp"
+            android:layout_marginTop="6dp"
+            android:background="#2a2a3e">
+
+            <!-- Player PP Bar (Blue - static, shows total PP) -->
+            <View
+                android:id="@+id/view_player_pp_bar"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:background="#0066FF"
+                android:layout_margin="2dp" />
+
+            <!-- Player PP Text -->
+            <TextView
+                android:id="@+id/txt_player_pp"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center"
+                android:text="50 PP"
+                android:textColor="#FFFFFF"
+                android:textSize="16sp"
+                android:textStyle="bold"
+                android:shadowColor="#000000"
+                android:shadowDx="1"
+                android:shadowDy="1"
+                android:shadowRadius="2" />
+        </FrameLayout>
+    </LinearLayout>
+
+    <!-- Active Equipment Info -->
+    <LinearLayout
+        android:id="@+id/layout_equipment_info"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_below="@id/layout_player_pp"
+        android:layout_marginTop="16dp"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:padding="8dp"
+        android:background="#2a2a3e">
+
+        <ImageView
+            android:id="@+id/img_active_equipment"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:contentDescription="Active Equipment Icon"
+            android:scaleType="fitCenter" />
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:layout_marginStart="12dp"
+            android:orientation="vertical">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Active Equipment"
+                android:textColor="#AAAAAA"
+                android:textSize="11sp" />
+
+            <TextView
+                android:id="@+id/txt_active_equipment_name"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="None"
+                android:textColor="#FFFFFF"
+                android:textSize="14sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+    </LinearLayout>
+
+    <!-- Success Rate & Attacks Info Container -->
+    <LinearLayout
+        android:id="@+id/layout_battle_info"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_below="@id/layout_equipment_info"
+        android:layout_marginTop="20dp"
+        android:orientation="vertical"
+        android:gravity="center">
+
+        <!-- Success Rate -->
+        <TextView
+            android:id="@+id/txt_success_rate"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Attack Success Rate: 68%"
+            android:textColor="#FFD700"
+            android:textSize="18sp"
+            android:textStyle="bold" />
+
+        <!-- Attacks Remaining -->
+        <TextView
+            android:id="@+id/txt_attacks_remaining"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:text="Attacks Remaining: 5 / 5"
+            android:textColor="#FFFFFF"
+            android:textSize="16sp" />
+    </LinearLayout>
+
+    <!-- Attack Button -->
+    <Button
+        android:id="@+id/btn_attack"
+        android:layout_width="match_parent"
+        android:layout_height="65dp"
+        android:layout_below="@id/layout_battle_info"
+        android:layout_marginTop="20dp"
+        android:backgroundTint="#FF4444"
+        android:text="⚔️ ATTACK! ⚔️"
+        android:textColor="#FFFFFF"
+        android:textSize="20sp"
+        android:textStyle="bold"
+        android:elevation="4dp" />
+
+    <!-- Battle Log -->
+    <ScrollView
+        android:id="@+id/scroll_battle_log"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_below="@id/btn_attack"
+        android:layout_marginTop="12dp"
+        android:layout_alignParentBottom="true"
+        android:background="#16213e"
+        android:padding="8dp">
+
+        <TextView
+            android:id="@+id/txt_battle_log"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="⚔️ Battle started! Good luck, warrior!\n"
+            android:textColor="#CCCCCC"
+            android:textSize="12sp"
+            android:lineSpacingExtra="2dp" />
+    </ScrollView>
+
+    <!-- Rewards Container (Hidden initially, shown after battle) -->
+    <LinearLayout
+        android:id="@+id/layout_rewards"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="#DD000000"
+        android:gravity="center"
+        android:orientation="vertical"
+        android:visibility="gone"
+        android:padding="24dp">
+
+        <!-- Chest Image (for shake animation) -->
+        <ImageView
+            android:id="@+id/img_chest"
+            android:layout_width="180dp"
+            android:layout_height="180dp"
+            android:contentDescription="Reward Chest"
+            android:scaleType="fitCenter" />
+
+        <TextView
+            android:id="@+id/txt_shake_instruction"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:text="📱 Shake your phone to open the chest!"
+            android:textColor="#FFD700"
+            android:textSize="16sp"
+            android:textStyle="bold"
+            android:textAlignment="center" />
+
+        <!-- Rewards Display (shown after chest opens) -->
+        <LinearLayout
+            android:id="@+id/layout_rewards_display"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:gravity="center"
+            android:visibility="gone"
+            android:layout_marginTop="24dp">
+
+            <!-- Coins Earned -->
+            <TextView
+                android:id="@+id/txt_coins_earned"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="💰 +200 Coins"
+                android:textColor="#FFD700"
+                android:textSize="24sp"
+                android:textStyle="bold" />
+
+            <!-- Equipment Dropped -->
+            <LinearLayout
+                android:id="@+id/layout_equipment_dropped"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="16dp"
+                android:orientation="vertical"
+                android:gravity="center"
+                android:visibility="gone">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="✨ Bonus Equipment!"
+                    android:textColor="#FF88FF"
+                    android:textSize="18sp"
+                    android:textStyle="bold" />
+
+                <ImageView
+                    android:id="@+id/img_equipment_reward"
+                    android:layout_width="100dp"
+                    android:layout_height="100dp"
+                    android:layout_marginTop="8dp"
+                    android:contentDescription="Equipment Reward" />
+
+                <TextView
+                    android:id="@+id/txt_equipment_name"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:textColor="#FFFFFF"
+                    android:textSize="16sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+
+            <!-- Continue Button -->
+            <Button
+                android:id="@+id/btn_continue"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="32dp"
+                android:text="Continue"
+                android:backgroundTint="#4488FF"
+                android:textColor="#FFFFFF"
+                android:textSize="16sp"
+                android:paddingHorizontal="40dp" />
+        </LinearLayout>
+    </LinearLayout>
+
+</RelativeLayout>
