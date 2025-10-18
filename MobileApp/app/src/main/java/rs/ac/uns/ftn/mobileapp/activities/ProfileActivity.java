@@ -7,6 +7,7 @@ import android.graphics.Color;
 import android.os.Bundle;
 import android.view.View;
 import android.widget.ImageView;
+import android.widget.ProgressBar;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -23,19 +24,29 @@ import com.google.zxing.qrcode.QRCodeWriter;
 
 import java.util.List;
 
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.Map;
+
 import rs.ac.uns.ftn.mobileapp.R;
+import rs.ac.uns.ftn.mobileapp.adapters.ProfileEquipmentAdapter;
+import rs.ac.uns.ftn.mobileapp.models.Equipment;
+import rs.ac.uns.ftn.mobileapp.models.EquipmentGroup;
 import rs.ac.uns.ftn.mobileapp.models.UserEquipment;
 import rs.ac.uns.ftn.mobileapp.models.User;
 import rs.ac.uns.ftn.mobileapp.repositories.FirestoreUserRepository;
+import rs.ac.uns.ftn.mobileapp.utils.EquipmentFactory;
 
 public class ProfileActivity extends AppCompatActivity {
 
     private ImageView avatarImageView, qrCodeImageView;
     private TextView usernameTextView, titleTextView, levelTextView;
     private TextView xpTextView, ppTextView, coinsTextView, badgesTextView;
+    private TextView xpProgressTextView, xpPercentageTextView;
+    private ProgressBar xpProgressBar;
     private TextView noEquipmentTextView;
     private RecyclerView equipmentRecyclerView;
-    private MaterialButton viewLevelProgressionButton, viewStatisticsButton, changePasswordButton, logoutButton;
+    private MaterialButton viewStatisticsButton, changePasswordButton, logoutButton;
 
     private FirestoreUserRepository firestoreUserRepository;
     private FirebaseAuth firebaseAuth;
@@ -74,22 +85,20 @@ public class ProfileActivity extends AppCompatActivity {
         ppTextView = findViewById(R.id.ppTextView);
         coinsTextView = findViewById(R.id.coinsTextView);
         badgesTextView = findViewById(R.id.badgesTextView);
+        xpProgressTextView = findViewById(R.id.xpProgressTextView);
+        xpPercentageTextView = findViewById(R.id.xpPercentageTextView);
+        xpProgressBar = findViewById(R.id.xpProgressBar);
         noEquipmentTextView = findViewById(R.id.noEquipmentTextView);
         equipmentRecyclerView = findViewById(R.id.equipmentRecyclerView);
-        viewLevelProgressionButton = findViewById(R.id.viewLevelProgressionButton);
         viewStatisticsButton = findViewById(R.id.viewStatisticsButton);
         changePasswordButton = findViewById(R.id.changePasswordButton);
         logoutButton = findViewById(R.id.logoutButton);
 
-        equipmentRecyclerView.setLayoutManager(new LinearLayoutManager(this));
+        equipmentRecyclerView.setLayoutManager(
+                new LinearLayoutManager(this, LinearLayoutManager.HORIZONTAL, false));
     }
 
     private void setupClickListeners() {
-        viewLevelProgressionButton.setOnClickListener(v -> {
-            Intent intent = new Intent(ProfileActivity.this, LevelProgressionActivity.class);
-            startActivity(intent);
-        });
-
         viewStatisticsButton.setOnClickListener(v -> {
             Intent intent = new Intent(ProfileActivity.this, StatisticsActivity.class);
             startActivity(intent);
@@ -139,6 +148,16 @@ public class ProfileActivity extends AppCompatActivity {
         coinsTextView.setText(String.valueOf(user.getCoins()));
         badgesTextView.setText(String.valueOf(user.getBadgeCount()));
 
+        // Set XP progress bar
+        int currentXp = user.getCurrentLevelXp();
+        int requiredXp = user.getXpRequiredForNextLevel();
+        int percentage = requiredXp > 0 ? (int) ((currentXp / (float) requiredXp) * 100) : 0;
+
+        xpProgressTextView.setText(currentXp + " / " + requiredXp + " XP");
+        xpPercentageTextView.setText(percentage + "%");
+        xpProgressBar.setMax(requiredXp);
+        xpProgressBar.setProgress(currentXp);
+
         // Generate and display QR code with user's firebaseUid
         Bitmap qrCodeBitmap = generateQRCode(user.getFirebaseUid());
         if (qrCodeBitmap != null) {
@@ -153,8 +172,46 @@ public class ProfileActivity extends AppCompatActivity {
         } else {
             noEquipmentTextView.setVisibility(View.GONE);
             equipmentRecyclerView.setVisibility(View.VISIBLE);
-            // TODO: Set up RecyclerView adapter when we create it
+
+            // Group equipment by equipmentId
+            List<EquipmentGroup> equipmentGroups = groupEquipment(inventory);
+
+            // Set adapter
+            ProfileEquipmentAdapter adapter = new ProfileEquipmentAdapter(equipmentGroups);
+            equipmentRecyclerView.setAdapter(adapter);
         }
+    }
+
+    /**
+     * Groups inventory items by equipmentId and counts quantity
+     * @param inventory List of UserEquipment from user's inventory
+     * @return List of EquipmentGroup with equipment templates and quantities
+     */
+    private List<EquipmentGroup> groupEquipment(List<UserEquipment> inventory) {
+        // Map to count equipment by equipmentId
+        Map<String, Integer> equipmentCountMap = new HashMap<>();
+
+        // Count each equipment type
+        for (UserEquipment userEquipment : inventory) {
+            String equipmentId = userEquipment.getEquipmentId();
+            equipmentCountMap.put(equipmentId,
+                    equipmentCountMap.getOrDefault(equipmentId, 0) + 1);
+        }
+
+        // Create EquipmentGroup list
+        List<EquipmentGroup> equipmentGroups = new ArrayList<>();
+        for (Map.Entry<String, Integer> entry : equipmentCountMap.entrySet()) {
+            String equipmentId = entry.getKey();
+            int quantity = entry.getValue();
+
+            // Get equipment template from factory
+            Equipment equipment = EquipmentFactory.getEquipmentById(equipmentId);
+            if (equipment != null) {
+                equipmentGroups.add(new EquipmentGroup(equipmentId, quantity, equipment));
+            }
+        }
+
+        return equipmentGroups;
     }
 
     private void logout() {
