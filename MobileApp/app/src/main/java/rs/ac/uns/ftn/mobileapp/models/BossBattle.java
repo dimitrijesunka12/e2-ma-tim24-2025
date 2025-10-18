@@ -1,6 +1,9 @@
 
 package rs.ac.uns.ftn.mobileapp.models;
 
+import java.util.ArrayList;
+import java.util.List;
+
 /**
  * Predstavlja trenutno stanje borbe sa bosom
  * Koristi se za praćenje HP-a, napada i rezultata borbe
@@ -18,6 +21,12 @@ public class BossBattle {
     private long startedAt;         // Timestamp početka borbe
     private long completedAt;       // Timestamp završetka borbe
 
+    // Equipped oprema za prikaz tokom borbe
+    private List<String> equippedItemIds; // Lista equipped opreme
+
+    // Coin multiplier za nagrade (1.0 = default, 1.05 = +5%, itd.)
+    private double coinMultiplier;  // Množilac za coin nagrade (iz COIN_BOOST equipmenta)
+
     // Rezultat borbe
     private int coinsEarned;        // Broj osvojenih novčića
     private String equipmentDropped; // ID opreme koja je dropovana (null ako nije)
@@ -30,6 +39,8 @@ public class BossBattle {
 
     // Konstruktor bez parametara (za Firestore)
     public BossBattle() {
+        this.equippedItemIds = new ArrayList<>();
+        this.coinMultiplier = 1.0; // Default
     }
 
     // Konstruktor za novu borbu
@@ -48,6 +59,8 @@ public class BossBattle {
         this.completedAt = 0;
         this.coinsEarned = 0;
         this.equipmentDropped = null;
+        this.equippedItemIds = new ArrayList<>();
+        this.coinMultiplier = 1.0; // Default
     }
 
     // Getteri i Setteri
@@ -153,6 +166,22 @@ public class BossBattle {
 
     public void setEquipmentDropped(String equipmentDropped) {
         this.equipmentDropped = equipmentDropped;
+    }
+
+    public List<String> getEquippedItems() {
+        return equippedItemIds;
+    }
+
+    public void setEquippedItems(List<String> equippedItems) {
+        this.equippedItemIds = equippedItems != null ? equippedItems : new ArrayList<>();
+    }
+
+    public double getCoinMultiplier() {
+        return coinMultiplier;
+    }
+
+    public void setCoinMultiplier(double coinMultiplier) {
+        this.coinMultiplier = coinMultiplier;
     }
 
     /**

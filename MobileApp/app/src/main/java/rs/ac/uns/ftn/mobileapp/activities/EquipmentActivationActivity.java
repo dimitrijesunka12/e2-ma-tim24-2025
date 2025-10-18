@@ -219,7 +219,16 @@ public class EquipmentActivationActivity extends AppCompatActivity
             return;
         }
 
-        // Process all equipped items
+        // FIRST: Collect equipped equipment IDs to pass to BossBattleActivity
+        // This must be done BEFORE removing items from inventory
+        List<String> equippedEquipmentIds = new ArrayList<>();
+        for (UserEquipment equipment : inventory) {
+            if (equipment.isEquipped()) {
+                equippedEquipmentIds.add(equipment.getEquipmentId());
+            }
+        }
+
+        // THEN: Process all equipped items and mark depleted ones for removal
         List<UserEquipment> itemsToRemove = new ArrayList<>();
 
         for (UserEquipment userEquipment : inventory) {
@@ -248,14 +257,6 @@ public class EquipmentActivationActivity extends AppCompatActivity
         // Remove depleted items from inventory
         for (UserEquipment item : itemsToRemove) {
             currentUser.removeFromInventory(item.getId());
-        }
-
-        // Collect equipped equipment IDs to pass to BossBattleActivity
-        List<String> equippedEquipmentIds = new ArrayList<>();
-        for (UserEquipment equipment : inventory) {
-            if (equipment.isEquipped()) {
-                equippedEquipmentIds.add(equipment.getEquipmentId());
-            }
         }
 
         // Save updated inventory to Firestore

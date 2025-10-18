@@ -171,19 +171,8 @@ public class BossBattleActivity extends AppCompatActivity implements SensorEvent
                         currentBoss = boss;
                         bossMaxHP = boss.getMaxHealthPoints();
 
-                        // Konvertuj equipment IDs u UserEquipment objekte za BossBattleService
-                        List<UserEquipment> equippedItems = new ArrayList<>();
-                        for (String equipmentId : equippedEquipmentIds) {
-                            // Kreiraj dummy UserEquipment sa equipmentId
-                            // BossBattleService će koristiti equipmentId da dohvati Equipment template
-                            UserEquipment userEquipment = new UserEquipment();
-                            userEquipment.setEquipmentId(equipmentId);
-                            userEquipment.setEquipped(true);
-                            equippedItems.add(userEquipment);
-                        }
-
-                        // Kreiraj BossBattle sa equipped items (koristi BossBattleService)
-                        currentBattle = bossBattleService.createBossBattle(user, boss, equippedItems);
+                        // Kreiraj BossBattle sa equipped equipment IDs (koristi BossBattleService)
+                        currentBattle = bossBattleService.createBossBattle(user, boss, equippedEquipmentIds);
 
                         // Ažuriraj UI
                         updateUI();
