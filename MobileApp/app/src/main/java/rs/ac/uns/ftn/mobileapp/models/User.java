@@ -62,7 +62,7 @@ public class User {
         this.powerPoints = 0; // Dobija se tek nakon prelaska na nivo 2
         this.experiencePoints = 0;
         this.currentLevelXp = 0;
-        this.xpRequiredForNextLevel = 100; // Prvi nivo zahteva 200 XP
+        this.xpRequiredForNextLevel = 200; // Prvi nivo zahteva 200 XP
         this.coins = 0;
         this.badgeCount = 0;
         this.inventory = new ArrayList<>();
