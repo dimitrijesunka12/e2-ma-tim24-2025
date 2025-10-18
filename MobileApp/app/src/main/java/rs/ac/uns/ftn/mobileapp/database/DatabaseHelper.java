@@ -9,7 +9,7 @@ public class DatabaseHelper extends SQLiteOpenHelper {
 
     // Database name and version
     public static final String DATABASE_NAME = "mobileapp.db";
-    public static final int DATABASE_VERSION = 9;  // Incremented for deleted_date removal
+    public static final int DATABASE_VERSION = 11;  // Incremented for user_level_when_created addition
 
     // Table names
     public static final String TABLE_USERS = "users";
@@ -50,6 +50,8 @@ public class DatabaseHelper extends SQLiteOpenHelper {
     public static final String COLUMN_OCCURRENCE_DATE = "occurrence_date";
     public static final String COLUMN_STATUS = "status";
     public static final String COLUMN_COMPLETED_AT = "completed_at";
+    public static final String COLUMN_IS_INCLUDED_IN_USER_XP = "is_included_in_user_xp";
+    public static final String COLUMN_USER_LEVEL_WHEN_CREATED = "user_level_when_created";
 
     // SQL commands for creating tables
     private static final String CREATE_USERS_TABLE =
@@ -94,6 +96,8 @@ public class DatabaseHelper extends SQLiteOpenHelper {
                     COLUMN_OCCURRENCE_DATE + " TEXT NOT NULL, " +
                     COLUMN_STATUS + " TEXT NOT NULL DEFAULT 'ACTIVE', " +
                     COLUMN_COMPLETED_AT + " TEXT, " +
+                    COLUMN_IS_INCLUDED_IN_USER_XP + " INTEGER NOT NULL DEFAULT 0, " +
+                    COLUMN_USER_LEVEL_WHEN_CREATED + " INTEGER NOT NULL DEFAULT 1, " +
                     "FOREIGN KEY(" + COLUMN_TASK_ID + ") REFERENCES " + TABLE_TASKS + "(" + COLUMN_ID + ") ON DELETE CASCADE" +
                     ");";
 

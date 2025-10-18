@@ -43,10 +43,25 @@ public class TaskService {
 
         long taskId = taskRepository.insert(task);
         if (taskId > 0) {
-            // Create a single occurrence for today
-            // TODO: OneTimeTask should have an executionDate field
-            TaskOccurrence occurrence = new TaskOccurrence((int) taskId, LocalDate.now());
-            occurrenceRepository.insert(occurrence);
+            // Fetch user to get current level for etapa tracking
+            firestoreUserRepository.getUserByFirebaseUid(task.getFirebaseUid(), new FirestoreUserRepository.OnUserFetchedListener() {
+                @Override
+                public void onSuccess(User user) {
+                    // Create a single occurrence for today with user level
+                    TaskOccurrence occurrence = new TaskOccurrence((int) taskId, LocalDate.now());
+                    occurrence.setUserLevelWhenCreated(user.getLevel()); // Set user level for etapa tracking
+                    occurrenceRepository.insert(occurrence);
+                }
+
+                @Override
+                public void onFailure(Exception e) {
+                    android.util.Log.e("TaskService", "Failed to fetch user for level tracking, using default level 1", e);
+                    // Fallback: use default level 1
+                    TaskOccurrence occurrence = new TaskOccurrence((int) taskId, LocalDate.now());
+                    occurrence.setUserLevelWhenCreated(1);
+                    occurrenceRepository.insert(occurrence);
+                }
+            });
         }
 
         return taskId;
@@ -78,8 +93,21 @@ public class TaskService {
 
         long taskId = taskRepository.insert(task);
         if (taskId > 0) {
-            // Generate occurrences for the repeating task
-            generateOccurrences((int) taskId, task);
+            // Fetch user to get current level for etapa tracking
+            firestoreUserRepository.getUserByFirebaseUid(task.getFirebaseUid(), new FirestoreUserRepository.OnUserFetchedListener() {
+                @Override
+                public void onSuccess(User user) {
+                    // Generate occurrences for the repeating task with user level
+                    generateOccurrences((int) taskId, task, user.getLevel());
+                }
+
+                @Override
+                public void onFailure(Exception e) {
+                    android.util.Log.e("TaskService", "Failed to fetch user for level tracking, using default level 1", e);
+                    // Fallback: use default level 1
+                    generateOccurrences((int) taskId, task, 1);
+                }
+            });
         }
 
         return taskId;
@@ -89,8 +117,9 @@ public class TaskService {
      * Generate TaskOccurrence records for a repeating task
      * @param taskId Task ID
      * @param task RepeatingTask
+     * @param userLevel User's current level (for etapa tracking)
      */
-    private void generateOccurrences(int taskId, RepeatingTask task) {
+    private void generateOccurrences(int taskId, RepeatingTask task, int userLevel) {
         LocalDate currentDate = task.getStartDate();
         LocalDate endDate = task.getEndDate();
         int interval = task.getRepeatInterval();
@@ -98,6 +127,7 @@ public class TaskService {
         int count = 0;
         while (!currentDate.isAfter(endDate)) {
             TaskOccurrence occurrence = new TaskOccurrence(taskId, currentDate);
+            occurrence.setUserLevelWhenCreated(userLevel); // Set user level for etapa tracking
             occurrenceRepository.insert(occurrence);
             count++;
             android.util.Log.d("TaskService", "Created occurrence #" + count + " for date: " + currentDate);

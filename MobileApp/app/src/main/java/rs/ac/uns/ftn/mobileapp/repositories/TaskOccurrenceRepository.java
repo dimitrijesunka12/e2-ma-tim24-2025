@@ -28,6 +28,8 @@ public class TaskOccurrenceRepository {
         values.put(DatabaseHelper.COLUMN_TASK_ID, occurrence.getTaskId());
         values.put(DatabaseHelper.COLUMN_OCCURRENCE_DATE, occurrence.getOccurrenceDate().toString());
         values.put(DatabaseHelper.COLUMN_STATUS, occurrence.getStatus().name());
+        values.put(DatabaseHelper.COLUMN_IS_INCLUDED_IN_USER_XP, occurrence.isIncludedInUserXp() ? 1 : 0);
+        values.put(DatabaseHelper.COLUMN_USER_LEVEL_WHEN_CREATED, occurrence.getUserLevelWhenCreated());
 
         if (occurrence.getCompletedAt() != null) {
             values.put(DatabaseHelper.COLUMN_COMPLETED_AT, occurrence.getCompletedAt().toString());
@@ -197,6 +199,8 @@ public class TaskOccurrenceRepository {
         values.put(DatabaseHelper.COLUMN_TASK_ID, occurrence.getTaskId());
         values.put(DatabaseHelper.COLUMN_OCCURRENCE_DATE, occurrence.getOccurrenceDate().toString());
         values.put(DatabaseHelper.COLUMN_STATUS, occurrence.getStatus().name());
+        values.put(DatabaseHelper.COLUMN_IS_INCLUDED_IN_USER_XP, occurrence.isIncludedInUserXp() ? 1 : 0);
+        values.put(DatabaseHelper.COLUMN_USER_LEVEL_WHEN_CREATED, occurrence.getUserLevelWhenCreated());
 
         if (occurrence.getCompletedAt() != null) {
             values.put(DatabaseHelper.COLUMN_COMPLETED_AT, occurrence.getCompletedAt().toString());
@@ -508,6 +512,117 @@ public class TaskOccurrenceRepository {
         }
     }
 
+    /**
+     * Označava task occurrence kao uključen u user XP (prošao quota check)
+     */
+    public int markAsIncludedInUserXp(int occurrenceId, boolean isIncluded) {
+        SQLiteDatabase db = dbHelper.getWritableDatabase();
+        ContentValues values = new ContentValues();
+        values.put(DatabaseHelper.COLUMN_IS_INCLUDED_IN_USER_XP, isIncluded ? 1 : 0);
+
+        int rowsAffected = db.update(
+                DatabaseHelper.TABLE_TASK_OCCURRENCES,
+                values,
+                DatabaseHelper.COLUMN_OCCURRENCE_ID + " = ?",
+                new String[]{String.valueOf(occurrenceId)}
+        );
+
+        db.close();
+        return rowsAffected;
+    }
+
+    /**
+     * Broji taskove koji su uključeni u user XP za success rate calculation
+     * @param firebaseUid Firebase UID korisnika
+     * @return Broj taskova sa isIncludedInUserXp = true
+     */
+    public int countTasksIncludedInUserXp(String firebaseUid) {
+        SQLiteDatabase db = dbHelper.getReadableDatabase();
+        int count = 0;
+
+        String query = "SELECT COUNT(*) as count " +
+                "FROM " + DatabaseHelper.TABLE_TASK_OCCURRENCES + " toc " +
+                "INNER JOIN " + DatabaseHelper.TABLE_TASKS + " t ON toc." + DatabaseHelper.COLUMN_TASK_ID + " = t." + DatabaseHelper.COLUMN_ID +
+                " WHERE t." + DatabaseHelper.COLUMN_FIREBASE_UID_TASK + " = ? " +
+                "   AND toc." + DatabaseHelper.COLUMN_IS_INCLUDED_IN_USER_XP + " = 1";
+
+        android.database.Cursor cursor = db.rawQuery(query, new String[]{firebaseUid});
+
+        if (cursor.moveToFirst()) {
+            count = cursor.getInt(0);
+        }
+
+        cursor.close();
+        db.close();
+        return count;
+    }
+
+    /**
+     * Broji taskove za određenu etapu (user level) koji su uključeni u XP
+     * @param firebaseUid Firebase UID korisnika
+     * @param userLevelWhenCreated User level kada je task kreiran (etapa)
+     * @return Broj DONE taskova sa isIncludedInUserXp=true za tu etapu
+     */
+    public int countSuccessfulTasksForEtapa(String firebaseUid, int userLevelWhenCreated) {
+        SQLiteDatabase db = dbHelper.getReadableDatabase();
+        int count = 0;
+
+        String query = "SELECT COUNT(*) as count " +
+                "FROM " + DatabaseHelper.TABLE_TASK_OCCURRENCES + " toc " +
+                "INNER JOIN " + DatabaseHelper.TABLE_TASKS + " t ON toc." + DatabaseHelper.COLUMN_TASK_ID + " = t." + DatabaseHelper.COLUMN_ID +
+                " WHERE t." + DatabaseHelper.COLUMN_FIREBASE_UID_TASK + " = ? " +
+                "   AND toc." + DatabaseHelper.COLUMN_USER_LEVEL_WHEN_CREATED + " = ? " +
+                "   AND toc." + DatabaseHelper.COLUMN_STATUS + " = ? " +
+                "   AND toc." + DatabaseHelper.COLUMN_IS_INCLUDED_IN_USER_XP + " = 1";
+
+        android.database.Cursor cursor = db.rawQuery(query,
+                new String[]{firebaseUid, String.valueOf(userLevelWhenCreated), TaskStatus.DONE.name()});
+
+        if (cursor.moveToFirst()) {
+            count = cursor.getInt(0);
+        }
+
+        cursor.close();
+        db.close();
+        return count;
+    }
+
+    /**
+     * Broji ukupan broj taskova za određenu etapu (user level)
+     * Računa DONE + NOT_DONE + ACTIVE (ignoriše PAUSED, CANCELED, DELETED)
+     * @param firebaseUid Firebase UID korisnika
+     * @param userLevelWhenCreated User level kada je task kreiran (etapa)
+     * @return Ukupan broj relevantnih taskova za tu etapu
+     */
+    public int countTotalTasksForEtapa(String firebaseUid, int userLevelWhenCreated) {
+        SQLiteDatabase db = dbHelper.getReadableDatabase();
+        int count = 0;
+
+        String query = "SELECT COUNT(*) as count " +
+                "FROM " + DatabaseHelper.TABLE_TASK_OCCURRENCES + " toc " +
+                "INNER JOIN " + DatabaseHelper.TABLE_TASKS + " t ON toc." + DatabaseHelper.COLUMN_TASK_ID + " = t." + DatabaseHelper.COLUMN_ID +
+                " WHERE t." + DatabaseHelper.COLUMN_FIREBASE_UID_TASK + " = ? " +
+                "   AND toc." + DatabaseHelper.COLUMN_USER_LEVEL_WHEN_CREATED + " = ? " +
+                "   AND toc." + DatabaseHelper.COLUMN_STATUS + " IN (?, ?, ?)";
+
+        android.database.Cursor cursor = db.rawQuery(query,
+                new String[]{
+                    firebaseUid,
+                    String.valueOf(userLevelWhenCreated),
+                    TaskStatus.DONE.name(),
+                    TaskStatus.NOT_DONE.name(),
+                    TaskStatus.ACTIVE.name()
+                });
+
+        if (cursor.moveToFirst()) {
+            count = cursor.getInt(0);
+        }
+
+        cursor.close();
+        db.close();
+        return count;
+    }
+
     // Helper method to convert Cursor to TaskOccurrence
     private TaskOccurrence cursorToOccurrence(Cursor cursor) {
         int occurrenceId = cursor.getInt(cursor.getColumnIndexOrThrow(DatabaseHelper.COLUMN_OCCURRENCE_ID));
@@ -517,6 +632,18 @@ public class TaskOccurrenceRepository {
 
         TaskOccurrence occurrence = new TaskOccurrence(taskId, occurrenceDate, status);
         occurrence.setOccurrenceId(occurrenceId);
+
+        // Parse isIncludedInUserXp
+        int isIncludedInUserXpIndex = cursor.getColumnIndex(DatabaseHelper.COLUMN_IS_INCLUDED_IN_USER_XP);
+        if (isIncludedInUserXpIndex != -1) {
+            occurrence.setIncludedInUserXp(cursor.getInt(isIncludedInUserXpIndex) == 1);
+        }
+
+        // Parse userLevelWhenCreated
+        int userLevelWhenCreatedIndex = cursor.getColumnIndex(DatabaseHelper.COLUMN_USER_LEVEL_WHEN_CREATED);
+        if (userLevelWhenCreatedIndex != -1) {
+            occurrence.setUserLevelWhenCreated(cursor.getInt(userLevelWhenCreatedIndex));
+        }
 
         // Parse completedAt if exists
         int completedAtIndex = cursor.getColumnIndex(DatabaseHelper.COLUMN_COMPLETED_AT);

@@ -60,6 +60,10 @@
         <activity
             android:name=".activities.ShopActivity"
             android:exported="false" />
+        <activity
+            android:name=".activities.BossBattleActivity"
+            android:exported="false"
+            android:screenOrientation="portrait" />
     </application>
 
 </manifest>
