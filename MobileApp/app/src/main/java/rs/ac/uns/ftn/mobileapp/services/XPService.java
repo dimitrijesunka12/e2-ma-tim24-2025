@@ -149,7 +149,7 @@ public class XPService {
         LocalDate today = LocalDate.now();
         int count = countCompletedTasks(firebaseUid, difficulty, importance, today, today);
 
-        if (count >= limit) {
+        if (count > limit) {
             listener.onExceeded("Daily quota exceeded for " + difficulty.name() + " + " + importance.name() + " (" + count + "/" + limit + ")");
         } else {
             listener.onAllowed();
@@ -164,7 +164,7 @@ public class XPService {
         LocalDate startOfWeek = today.with(ChronoField.DAY_OF_WEEK, 1); // Monday
         int count = countCompletedTasks(firebaseUid, difficulty, null, startOfWeek, today);
 
-        if (count >= limit) {
+        if (count > limit) {
             listener.onExceeded("Weekly quota exceeded for " + difficulty.name() + " (" + count + "/" + limit + ")");
         } else {
             listener.onAllowed();
@@ -179,7 +179,7 @@ public class XPService {
         LocalDate startOfMonth = today.withDayOfMonth(1);
         int count = countCompletedTasks(firebaseUid, null, importance, startOfMonth, today);
 
-        if (count >= limit) {
+        if (count > limit) {
             listener.onExceeded("Monthly quota exceeded for " + importance.name() + " (" + count + "/" + limit + ")");
         } else {
             listener.onAllowed();
@@ -253,7 +253,7 @@ public class XPService {
                 );
 
                 // Add XP to user
-                //user.setExperiencePoints(user.getExperiencePoints() + xpAwarded); da li i ovo treba ili samo za level?
+                user.setExperiencePoints(user.getExperiencePoints() + xpAwarded);
                 user.setCurrentLevelXp(user.getCurrentLevelXp() + xpAwarded);
 
                 // Check for level up
