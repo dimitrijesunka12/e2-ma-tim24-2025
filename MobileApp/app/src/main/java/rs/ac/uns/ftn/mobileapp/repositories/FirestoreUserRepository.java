@@ -58,7 +58,7 @@ public class FirestoreUserRepository {
         userData.put("xpRequiredForNextLevel", user.getXpRequiredForNextLevel());
         userData.put("coins", user.getCoins());
         userData.put("badgeCount", user.getBadgeCount());
-        userData.put("equipment", user.getEquipment());
+        userData.put("inventory", user.getInventory());
 
         db.collection(COLLECTION_USERS)
                 .document(user.getFirebaseUid())
@@ -175,13 +175,13 @@ public class FirestoreUserRepository {
         user.setCoins(doc.contains("coins") ? doc.getLong("coins").intValue() : 0);
         user.setBadgeCount(doc.contains("badgeCount") ? doc.getLong("badgeCount").intValue() : 0);
 
-        // Equipment - handle null/missing gracefully
-        if (doc.contains("equipment") && doc.get("equipment") != null) {
-            // TODO: Parse equipment list when needed
+        // Inventory - handle null/missing gracefully
+        if (doc.contains("inventory") && doc.get("inventory") != null) {
+            // TODO: Parse inventory list when needed
             // For now, initialize empty list
-            user.setEquipment(new java.util.ArrayList<>());
+            user.setInventory(new java.util.ArrayList<>());
         } else {
-            user.setEquipment(new java.util.ArrayList<>());
+            user.setInventory(new java.util.ArrayList<>());
         }
 
         // Statistics fields with default values if not present

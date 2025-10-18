@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Bow and Arrow: Permanent +5% coins earned -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="80dp"
+    android:height="80dp"
+    android:viewportWidth="100"
+    android:viewportHeight="100">
+
+    <!-- Bow upper curve -->
+    <path
+        android:strokeColor="#8B4513"
+        android:strokeWidth="3"
+        android:fillColor="@android:color/transparent"
+        android:pathData="M50,20 Q30,25 25,45"
+        android:strokeLineCap="round"/>
+
+    <!-- Bow lower curve -->
+    <path
+        android:strokeColor="#8B4513"
+        android:strokeWidth="3"
+        android:fillColor="@android:color/transparent"
+        android:pathData="M25,45 Q30,65 50,70"
+        android:strokeLineCap="round"/>
+
+    <!-- Bowstring -->
+    <path
+        android:strokeColor="#D2B48C"
+        android:strokeWidth="1.5"
+        android:pathData="M50,20 L25,45 L50,70"/>
+
+    <!-- Grip/Handle -->
+    <path
+        android:fillColor="#654321"
+        android:pathData="M23,42 L27,42 L27,48 L23,48 Z"/>
+
+    <!-- Arrow shaft -->
+    <path
+        android:strokeColor="#CD853F"
+        android:strokeWidth="2"
+        android:pathData="M35,45 L75,30"
+        android:strokeLineCap="round"/>
+
+    <!-- Arrow head -->
+    <path
+        android:fillColor="#C0C0C0"
+        android:pathData="M75,30 L80,28 L78,30 L80,32 Z"/>
+
+    <!-- Arrow fletching (feathers) -->
+    <path
+        android:fillColor="#F44336"
+        android:pathData="M35,45 L32,43 L35,41 Z"/>
+    <path
+        android:fillColor="#2196F3"
+        android:pathData="M35,45 L32,47 L35,49 Z"/>
+
+    <!-- Decorative detail on bow -->
+    <path
+        android:fillColor="#FFD700"
+        android:pathData="M24,45 m-2,0 a2,2 0 1,0 4,0 a2,2 0 1,0 -4,0"/>
+</vector>

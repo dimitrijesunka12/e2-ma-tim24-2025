@@ -23,7 +23,7 @@ public class User {
     private int xpRequiredForNextLevel; // Koliko XP treba za sledeći nivo
     private int coins; // Broj novčića (privatno)
     private int badgeCount; // Broj bedževa (javno)
-    private List<Equipment> equipment; // Lista sve opreme
+    private List<UserEquipment> inventory; // Inventory - svi equipmenti koje korisnik poseduje
 
     // Statistics fields (minimal - rest is calculated from database queries)
     private int activeDaysCount; // Broj dana aktivnog korišćenja aplikacije (uzastopno)
@@ -62,10 +62,10 @@ public class User {
         this.powerPoints = 0; // Dobija se tek nakon prelaska na nivo 2
         this.experiencePoints = 0;
         this.currentLevelXp = 0;
-        this.xpRequiredForNextLevel = 200; // Prvi nivo zahteva 200 XP
+        this.xpRequiredForNextLevel = 100; // Prvi nivo zahteva 200 XP
         this.coins = 0;
         this.badgeCount = 0;
-        this.equipment = new ArrayList<>();
+        this.inventory = new ArrayList<>();
         this.activeDaysCount = 0;
         this.lastActiveDate = null;
         this.longestTaskStreak = 0;
@@ -188,25 +188,52 @@ public class User {
         this.badgeCount = badgeCount;
     }
 
-    public List<Equipment> getEquipment() {
-        return equipment;
+    public List<UserEquipment> getInventory() {
+        return inventory;
     }
 
-    public void setEquipment(List<Equipment> equipment) {
-        this.equipment = equipment;
+    public void setInventory(List<UserEquipment> inventory) {
+        this.inventory = inventory;
     }
 
     // Helper method to get only equipped items (publicly visible)
-    public List<Equipment> getEquippedItems() {
-        List<Equipment> equippedItems = new ArrayList<>();
-        if (equipment != null) {
-            for (Equipment item : equipment) {
+    public List<UserEquipment> getEquippedItems() {
+        List<UserEquipment> equippedItems = new ArrayList<>();
+        if (inventory != null) {
+            for (UserEquipment item : inventory) {
                 if (item.isEquipped()) {
                     equippedItems.add(item);
                 }
             }
         }
         return equippedItems;
+    }
+
+    // Helper method to add equipment to inventory
+    public void addToInventory(UserEquipment equipment) {
+        if (inventory == null) {
+            inventory = new ArrayList<>();
+        }
+        inventory.add(equipment);
+    }
+
+    // Helper method to remove equipment from inventory
+    public void removeFromInventory(String userEquipmentId) {
+        if (inventory != null) {
+            inventory.removeIf(item -> item.getId().equals(userEquipmentId));
+        }
+    }
+
+    // Helper method to get equipment by ID
+    public UserEquipment getEquipmentById(String userEquipmentId) {
+        if (inventory != null) {
+            for (UserEquipment item : inventory) {
+                if (item.getId().equals(userEquipmentId)) {
+                    return item;
+                }
+            }
+        }
+        return null;
     }
 
     public int getCurrentLevelXp() {

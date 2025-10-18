@@ -24,7 +24,7 @@ import com.google.zxing.qrcode.QRCodeWriter;
 import java.util.List;
 
 import rs.ac.uns.ftn.mobileapp.R;
-import rs.ac.uns.ftn.mobileapp.models.Equipment;
+import rs.ac.uns.ftn.mobileapp.models.UserEquipment;
 import rs.ac.uns.ftn.mobileapp.models.User;
 import rs.ac.uns.ftn.mobileapp.repositories.FirestoreUserRepository;
 
@@ -145,9 +145,9 @@ public class ProfileActivity extends AppCompatActivity {
             qrCodeImageView.setImageBitmap(qrCodeBitmap);
         }
 
-        // Set equipment
-        List<Equipment> equipment = user.getEquipment();
-        if (equipment == null || equipment.isEmpty()) {
+        // Set equipment (inventory)
+        List<UserEquipment> inventory = user.getInventory();
+        if (inventory == null || inventory.isEmpty()) {
             noEquipmentTextView.setVisibility(View.VISIBLE);
             equipmentRecyclerView.setVisibility(View.GONE);
         } else {

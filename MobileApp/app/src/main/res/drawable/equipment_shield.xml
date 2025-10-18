@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Shield: +10% Attack success chance -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="80dp"
+    android:height="80dp"
+    android:viewportWidth="100"
+    android:viewportHeight="100">
+
+    <!-- Shield body -->
+    <path
+        android:fillColor="#607D8B"
+        android:pathData="M50,20 Q30,25 25,40 L25,55 Q25,70 50,85 Q75,70 75,55 L75,40 Q70,25 50,20 Z"/>
+
+    <!-- Shield border/rim -->
+    <path
+        android:fillColor="#455A64"
+        android:strokeColor="#37474F"
+        android:strokeWidth="2"
+        android:pathData="M50,20 Q30,25 25,40 L25,55 Q25,70 50,85 Q75,70 75,55 L75,40 Q70,25 50,20 Z"/>
+
+    <!-- Center emblem/cross -->
+    <path
+        android:fillColor="#FFD700"
+        android:pathData="M50,35 L50,65 M35,50 L65,50"
+        android:strokeColor="#FFD700"
+        android:strokeWidth="4"/>
+
+    <!-- Decorative studs -->
+    <path
+        android:fillColor="#FFD700"
+        android:pathData="M50,30 m-3,0 a3,3 0 1,0 6,0 a3,3 0 1,0 -6,0"/>
+    <path
+        android:fillColor="#FFD700"
+        android:pathData="M35,50 m-3,0 a3,3 0 1,0 6,0 a3,3 0 1,0 -6,0"/>
+    <path
+        android:fillColor="#FFD700"
+        android:pathData="M65,50 m-3,0 a3,3 0 1,0 6,0 a3,3 0 1,0 -6,0"/>
+    <path
+        android:fillColor="#FFD700"
+        android:pathData="M50,70 m-3,0 a3,3 0 1,0 6,0 a3,3 0 1,0 -6,0"/>
+</vector>

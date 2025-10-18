@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Sword: Permanent +5% Strength -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="80dp"
+    android:height="80dp"
+    android:viewportWidth="100"
+    android:viewportHeight="100">
+
+    <!-- Blade -->
+    <path
+        android:fillColor="#C0C0C0"
+        android:pathData="M48,20 L52,20 L54,60 L46,60 Z"/>
+
+    <!-- Blade edge highlight -->
+    <path
+        android:fillColor="#E0E0E0"
+        android:pathData="M49,20 L50,20 L51,60 L49,60 Z"
+        android:fillAlpha="0.7"/>
+
+    <!-- Guard/Crossguard -->
+    <path
+        android:fillColor="#FFD700"
+        android:pathData="M35,60 L65,60 L65,65 L35,65 Z"/>
+
+    <!-- Guard details -->
+    <path
+        android:fillColor="#FFA000"
+        android:pathData="M35,60 L38,60 L38,65 L35,65 Z"/>
+    <path
+        android:fillColor="#FFA000"
+        android:pathData="M62,60 L65,60 L65,65 L62,65 Z"/>
+
+    <!-- Handle/Grip -->
+    <path
+        android:fillColor="#8B4513"
+        android:pathData="M46,65 L54,65 L54,78 L46,78 Z"/>
+
+    <!-- Handle wrapping -->
+    <path
+        android:strokeColor="#654321"
+        android:strokeWidth="1"
+        android:pathData="M46,67 L54,67 M46,70 L54,70 M46,73 L54,73 M46,76 L54,76"/>
+
+    <!-- Pommel -->
+    <path
+        android:fillColor="#FFD700"
+        android:pathData="M44,78 L56,78 L56,82 L44,82 Z"/>
+
+    <!-- Pommel gem -->
+    <path
+        android:fillColor="#F44336"
+        android:pathData="M50,80 m-2,0 a2,2 0 1,0 4,0 a2,2 0 1,0 -4,0"/>
+</vector>
