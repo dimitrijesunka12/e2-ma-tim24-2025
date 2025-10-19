@@ -558,25 +558,31 @@ public class TaskOccurrenceRepository {
     }
 
     /**
-     * Broji taskove za određenu etapu (user level) koji su uključeni u XP
+     * Broji taskove za određenu etapu (period vremena) koji su uključeni u XP
      * @param firebaseUid Firebase UID korisnika
-     * @param userLevelWhenCreated User level kada je task kreiran (etapa)
-     * @return Broj DONE taskova sa isIncludedInUserXp=true za tu etapu
+     * @param levelStartTimestamp Timestamp kada je user postao trenutni nivo (početak etape)
+     * @return Broj DONE taskova sa isIncludedInUserXp=true završenih od levelStartTimestamp
      */
-    public int countSuccessfulTasksForEtapa(String firebaseUid, int userLevelWhenCreated) {
+    public int countSuccessfulTasksForEtapa(String firebaseUid, Long levelStartTimestamp) {
         SQLiteDatabase db = dbHelper.getReadableDatabase();
         int count = 0;
+
+        // Konvertuj timestamp u LocalDateTime string za poređenje
+        LocalDateTime levelStartDateTime = LocalDateTime.ofInstant(
+                java.time.Instant.ofEpochMilli(levelStartTimestamp),
+                java.time.ZoneId.systemDefault()
+        );
 
         String query = "SELECT COUNT(*) as count " +
                 "FROM " + DatabaseHelper.TABLE_TASK_OCCURRENCES + " toc " +
                 "INNER JOIN " + DatabaseHelper.TABLE_TASKS + " t ON toc." + DatabaseHelper.COLUMN_TASK_ID + " = t." + DatabaseHelper.COLUMN_ID +
                 " WHERE t." + DatabaseHelper.COLUMN_FIREBASE_UID_TASK + " = ? " +
-                "   AND toc." + DatabaseHelper.COLUMN_USER_LEVEL_WHEN_CREATED + " = ? " +
+                "   AND toc." + DatabaseHelper.COLUMN_COMPLETED_AT + " >= ? " +
                 "   AND toc." + DatabaseHelper.COLUMN_STATUS + " = ? " +
                 "   AND toc." + DatabaseHelper.COLUMN_IS_INCLUDED_IN_USER_XP + " = 1";
 
         android.database.Cursor cursor = db.rawQuery(query,
-                new String[]{firebaseUid, String.valueOf(userLevelWhenCreated), TaskStatus.DONE.name()});
+                new String[]{firebaseUid, levelStartDateTime.toString(), TaskStatus.DONE.name()});
 
         if (cursor.moveToFirst()) {
             count = cursor.getInt(0);
@@ -588,27 +594,33 @@ public class TaskOccurrenceRepository {
     }
 
     /**
-     * Broji ukupan broj taskova za određenu etapu (user level)
+     * Broji ukupan broj taskova za određenu etapu (period vremena)
      * Računa DONE + NOT_DONE + ACTIVE (ignoriše PAUSED, CANCELED, DELETED)
      * @param firebaseUid Firebase UID korisnika
-     * @param userLevelWhenCreated User level kada je task kreiran (etapa)
-     * @return Ukupan broj relevantnih taskova za tu etapu
+     * @param levelStartTimestamp Timestamp kada je user postao trenutni nivo (početak etape)
+     * @return Ukupan broj relevantnih taskova završenih od levelStartTimestamp
      */
-    public int countTotalTasksForEtapa(String firebaseUid, int userLevelWhenCreated) {
+    public int countTotalTasksForEtapa(String firebaseUid, Long levelStartTimestamp) {
         SQLiteDatabase db = dbHelper.getReadableDatabase();
         int count = 0;
+
+        // Konvertuj timestamp u LocalDateTime string za poređenje
+        LocalDateTime levelStartDateTime = LocalDateTime.ofInstant(
+                java.time.Instant.ofEpochMilli(levelStartTimestamp),
+                java.time.ZoneId.systemDefault()
+        );
 
         String query = "SELECT COUNT(*) as count " +
                 "FROM " + DatabaseHelper.TABLE_TASK_OCCURRENCES + " toc " +
                 "INNER JOIN " + DatabaseHelper.TABLE_TASKS + " t ON toc." + DatabaseHelper.COLUMN_TASK_ID + " = t." + DatabaseHelper.COLUMN_ID +
                 " WHERE t." + DatabaseHelper.COLUMN_FIREBASE_UID_TASK + " = ? " +
-                "   AND toc." + DatabaseHelper.COLUMN_USER_LEVEL_WHEN_CREATED + " = ? " +
+                "   AND toc." + DatabaseHelper.COLUMN_COMPLETED_AT + " >= ? " +
                 "   AND toc." + DatabaseHelper.COLUMN_STATUS + " IN (?, ?, ?)";
 
         android.database.Cursor cursor = db.rawQuery(query,
                 new String[]{
                     firebaseUid,
-                    String.valueOf(userLevelWhenCreated),
+                    levelStartDateTime.toString(),
                     TaskStatus.DONE.name(),
                     TaskStatus.NOT_DONE.name(),
                     TaskStatus.ACTIVE.name()

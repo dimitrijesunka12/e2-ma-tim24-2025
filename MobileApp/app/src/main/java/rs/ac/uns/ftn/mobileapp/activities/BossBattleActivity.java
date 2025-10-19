@@ -44,7 +44,8 @@ import rs.ac.uns.ftn.mobileapp.utils.EquipmentFactory;
  * Activity za Boss Battle prikaz i logiku
  * Prikazuje borbu sa bosom, HP barove, attack dugme, battle log i nagrade
  */
-public class BossBattleActivity extends AppCompatActivity implements SensorEventListener {
+// Zakomentarisano SensorEventListener za emulator testiranje - koristiti kasnije na fizičkom uređaju
+public class BossBattleActivity extends AppCompatActivity /* implements SensorEventListener */ {
     private static final String TAG = "BossBattleActivity";
 
     // UI elementi
@@ -55,7 +56,7 @@ public class BossBattleActivity extends AppCompatActivity implements SensorEvent
     private View viewBossHpBar;
     private TextView txtBossHp;
     private TextView txtPlayerPp;
-    private ImageView imgActiveEquipment;
+    private LinearLayout layoutEquippedItems; // Container za listu equipped itema
     private TextView txtActiveEquipmentName;
     private TextView txtSuccessRate;
     private TextView txtAttacksRemaining;
@@ -66,7 +67,8 @@ public class BossBattleActivity extends AppCompatActivity implements SensorEvent
     // Rewards UI
     private LinearLayout layoutRewards;
     private ImageView imgChest;
-    private TextView txtShakeInstruction;
+    // private TextView txtShakeInstruction; // Zakomentarisano za emulator testiranje
+    private Button btnOpenChest; // Dugme za otvaranje kovčega (umesto shake-a)
     private LinearLayout layoutRewardsDisplay;
     private TextView txtCoinsEarned;
     private LinearLayout layoutEquipmentDropped;
@@ -87,10 +89,10 @@ public class BossBattleActivity extends AppCompatActivity implements SensorEvent
     private int bossMaxHP;
     private List<String> equippedEquipmentIds;
 
-    // Shake sensor
-    private SensorManager sensorManager;
-    private Sensor accelerometer;
-    private static final float SHAKE_THRESHOLD = 15.0f;
+    // Shake sensor (zakomentarisano za emulator testiranje - koristiti kasnije na fizičkom uređaju)
+    // private SensorManager sensorManager;
+    // private Sensor accelerometer;
+    // private static final float SHAKE_THRESHOLD = 15.0f;
     private boolean chestOpened = false;
 
     public static Intent newIntent(Context context) {
@@ -111,9 +113,9 @@ public class BossBattleActivity extends AppCompatActivity implements SensorEvent
         // Inicijalizuj UI
         initializeViews();
 
-        // Inicijalizuj shake senzor
-        sensorManager = (SensorManager) getSystemService(Context.SENSOR_SERVICE);
-        accelerometer = sensorManager.getDefaultSensor(Sensor.TYPE_ACCELEROMETER);
+        // Inicijalizuj shake senzor (zakomentarisano za emulator testiranje)
+        // sensorManager = (SensorManager) getSystemService(Context.SENSOR_SERVICE);
+        // accelerometer = sensorManager.getDefaultSensor(Sensor.TYPE_ACCELEROMETER);
 
         // Učitaj level i equipped equipment IDs iz Intent-a
         equippedEquipmentIds = getIntent().getStringArrayListExtra("EQUIPPED_EQUIPMENT_IDS");
@@ -127,6 +129,7 @@ public class BossBattleActivity extends AppCompatActivity implements SensorEvent
         // Setup button listeners
         btnStartBattle.setOnClickListener(v -> startBattle());
         btnAttack.setOnClickListener(v -> performAttack());
+        btnOpenChest.setOnClickListener(v -> openChest()); // Dugme za otvaranje kovčega
         btnContinue.setOnClickListener(v -> finish());
     }
 
@@ -141,7 +144,7 @@ public class BossBattleActivity extends AppCompatActivity implements SensorEvent
         viewBossHpBar = findViewById(R.id.view_boss_hp_bar);
         txtBossHp = findViewById(R.id.txt_boss_hp);
         txtPlayerPp = findViewById(R.id.txt_player_pp);
-        imgActiveEquipment = findViewById(R.id.img_active_equipment);
+        layoutEquippedItems = findViewById(R.id.layout_equipped_items);
         txtActiveEquipmentName = findViewById(R.id.txt_active_equipment_name);
         txtSuccessRate = findViewById(R.id.txt_success_rate);
         txtAttacksRemaining = findViewById(R.id.txt_attacks_remaining);
@@ -152,7 +155,8 @@ public class BossBattleActivity extends AppCompatActivity implements SensorEvent
         // Rewards
         layoutRewards = findViewById(R.id.layout_rewards);
         imgChest = findViewById(R.id.img_chest);
-        txtShakeInstruction = findViewById(R.id.txt_shake_instruction);
+        // txtShakeInstruction = findViewById(R.id.txt_shake_instruction); // Zakomentarisano
+        btnOpenChest = findViewById(R.id.btn_open_chest); // Dugme za otvaranje kovčega
         layoutRewardsDisplay = findViewById(R.id.layout_rewards_display);
         txtCoinsEarned = findViewById(R.id.txt_coins_earned);
         layoutEquipmentDropped = findViewById(R.id.layout_equipment_dropped);
@@ -181,8 +185,10 @@ public class BossBattleActivity extends AppCompatActivity implements SensorEvent
             public void onSuccess(User user) {
                 currentUser = user;
 
-                // Dohvati trenutnog bossa (query po userId iz bosses collection)
-                bossService.getCurrentBoss(userId, new BossService.OnBossFetchedListener() {
+                // Pripremi bossa za borbu - automatski proverava isDefeated i scale-up boss.level
+                // Ako boss.isDefeated == true → boss.level++
+                // Ako boss.isDefeated == false → borba sa istim bossom ponovo
+                bossService.prepareBossForBattle(user, new BossService.OnBossPreparedListener() {
                     @Override
                     public void onSuccess(Boss boss) {
                         currentBoss = boss;
@@ -198,7 +204,7 @@ public class BossBattleActivity extends AppCompatActivity implements SensorEvent
 
                     @Override
                     public void onFailure(Exception e) {
-                        Toast.makeText(BossBattleActivity.this, "Failed to load boss: " + e.getMessage(), Toast.LENGTH_SHORT).show();
+                        Toast.makeText(BossBattleActivity.this, "Failed to prepare boss: " + e.getMessage(), Toast.LENGTH_SHORT).show();
                         finish();
                     }
                 });
@@ -222,8 +228,55 @@ public class BossBattleActivity extends AppCompatActivity implements SensorEvent
         int playerPP = currentBattle.getPlayerPP();
         txtPlayerPp.setText(playerPP + " PP");
 
-        // Active Equipment (TODO: kolega radi equipment system)
-        txtActiveEquipmentName.setText("None");
+        // Active Equipment - prikaži SVE equipped equipment
+        layoutEquippedItems.removeAllViews(); // Očisti prethodno dodate iteme
+
+        if (equippedEquipmentIds != null && !equippedEquipmentIds.isEmpty()) {
+            // Kreiraj listu naziva za prikaz
+            StringBuilder equipmentNames = new StringBuilder();
+
+            // Dodaj svaki equipped item
+            for (int i = 0; i < equippedEquipmentIds.size(); i++) {
+                String equipmentId = equippedEquipmentIds.get(i);
+                rs.ac.uns.ftn.mobileapp.models.Equipment equipment = EquipmentFactory.getEquipmentById(equipmentId);
+
+                if (equipment != null) {
+                    // Kreiraj ImageView za svaki equipment item
+                    ImageView equipmentIcon = new ImageView(this);
+                    LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(60, 60);
+                    params.setMargins(0, 0, 12, 0); // Spacing između ikonica
+                    equipmentIcon.setLayoutParams(params);
+                    equipmentIcon.setScaleType(ImageView.ScaleType.FIT_CENTER);
+
+                    int drawableResId = equipment.getDrawableResId();
+                    if (drawableResId != 0) {
+                        equipmentIcon.setImageResource(drawableResId);
+                    } else {
+                        equipmentIcon.setImageResource(R.drawable.boss_placeholder);
+                    }
+
+                    layoutEquippedItems.addView(equipmentIcon);
+
+                    // Dodaj naziv u string
+                    if (i > 0) {
+                        equipmentNames.append(", ");
+                    }
+                    equipmentNames.append(equipment.getName());
+                }
+            }
+
+            // Ažuriraj tekst sa svim nazivima
+            if (equipmentNames.length() > 0) {
+                txtActiveEquipmentName.setText(equipmentNames.toString());
+                txtActiveEquipmentName.setVisibility(View.GONE); // Sakrij tekst jer prikazujemo ikone
+            } else {
+                txtActiveEquipmentName.setText("Nema upotrebljene opreme");
+                txtActiveEquipmentName.setVisibility(View.VISIBLE);
+            }
+        } else {
+            txtActiveEquipmentName.setText("Nema upotrebljene opreme");
+            txtActiveEquipmentName.setVisibility(View.VISIBLE);
+        }
 
         // Success Rate
         int successRatePercent = (int) (currentBattle.getSuccessRate() * 100);
@@ -231,7 +284,8 @@ public class BossBattleActivity extends AppCompatActivity implements SensorEvent
 
         // Attacks Remaining
         int attacksRemaining = currentBattle.getAttacksRemaining();
-        txtAttacksRemaining.setText("Attacks Remaining: " + attacksRemaining + " / 5");
+        int totalAttacks = currentBattle.getInitialAttacks();
+        txtAttacksRemaining.setText("Attacks Remaining: " + attacksRemaining + " / " + totalAttacks);
 
         // Disable attack button if no attacks left
         btnAttack.setEnabled(currentBattle.hasAttacksRemaining());
@@ -395,18 +449,24 @@ public class BossBattleActivity extends AppCompatActivity implements SensorEvent
             android.util.Log.w(TAG, "chest_closed.png not found");
         }
 
-        // Startuj shake senzor listener
-        if (accelerometer != null) {
-            sensorManager.registerListener(this, accelerometer, SensorManager.SENSOR_DELAY_NORMAL);
-        }
+        // Prikaži dugme za otvaranje kovčega (umesto shake senzora)
+        btnOpenChest.setVisibility(View.VISIBLE);
+
+        // Shake senzor logika (zakomentarisano za emulator testiranje)
+        // if (accelerometer != null) {
+        //     sensorManager.registerListener(this, accelerometer, SensorManager.SENSOR_DELAY_NORMAL);
+        // }
     }
 
     private void openChest() {
         if (chestOpened) return;
         chestOpened = true;
 
-        // Stop shake senzor
-        sensorManager.unregisterListener(this);
+        // Sakrij dugme za otvaranje
+        btnOpenChest.setVisibility(View.GONE);
+
+        // Stop shake senzor (zakomentarisano za emulator testiranje)
+        // sensorManager.unregisterListener(this);
 
         // Promeni na chest_open.png sliku
         int chestOpenResId = getResources().getIdentifier("chest_open", "drawable", getPackageName());
@@ -427,8 +487,8 @@ public class BossBattleActivity extends AppCompatActivity implements SensorEvent
         openAnimation.setFillAfter(true);
         imgChest.startAnimation(openAnimation);
 
-        // Sakrij shake instruction
-        txtShakeInstruction.setVisibility(View.GONE);
+        // Sakrij shake instruction (zakomentarisano - koristi se dugme)
+        // txtShakeInstruction.setVisibility(View.GONE);
 
         // Prikaži nagrade nakon animacije
         new Handler().postDelayed(() -> {
@@ -452,17 +512,22 @@ public class BossBattleActivity extends AppCompatActivity implements SensorEvent
                 );
             }
 
-            // Ažuriraj user coins u Firestore
-            currentUser.setCoins(currentUser.getCoins() + currentBattle.getCoinsEarned());
+            // Ažuriraj user coins i levelStartTimestamp u Firestore
+            int totalCoins = (int) (currentBattle.getCoinsEarned() * currentBattle.getCoinMultiplier());
+            currentUser.setCoins(currentUser.getCoins() + totalCoins);
+
+            // Ažuriraj levelStartTimestamp na trenutni datum (etapa je završena)
+            currentUser.setLevelStartTimestamp(System.currentTimeMillis());
+
             userRepository.updateUser(currentUser, new FirestoreUserRepository.OnUserUpdatedListener() {
                 @Override
                 public void onSuccess() {
-                    android.util.Log.d(TAG, "User coins updated");
+                    android.util.Log.d(TAG, "User coins and levelStartTimestamp updated");
                 }
 
                 @Override
                 public void onFailure(Exception e) {
-                    Toast.makeText(BossBattleActivity.this, "Failed to update coins", Toast.LENGTH_SHORT).show();
+                    Toast.makeText(BossBattleActivity.this, "Failed to update user", Toast.LENGTH_SHORT).show();
                 }
             });
         }, 500);
@@ -472,8 +537,8 @@ public class BossBattleActivity extends AppCompatActivity implements SensorEvent
         imgChest.setVisibility(View.GONE);
         layoutRewardsDisplay.setVisibility(View.VISIBLE);
 
-        // Prikaži coins
-        int coinsEarned = currentBattle.getCoinsEarned();
+        // Prikaži coins (sa coinMultiplier bonusom)
+        int coinsEarned = (int) (currentBattle.getCoinsEarned() * currentBattle.getCoinMultiplier());
         txtCoinsEarned.setText("💰 +" + coinsEarned + " Coins");
 
         // Prikaži equipment ako je dropovan
@@ -481,12 +546,28 @@ public class BossBattleActivity extends AppCompatActivity implements SensorEvent
         if (equipmentId != null) {
             layoutEquipmentDropped.setVisibility(View.VISIBLE);
 
-            // TODO: Prikazati pravu sliku i naziv opreme kada kolega završi equipment system
-            txtEquipmentName.setText(equipmentId);
+            // Prikaži pravu sliku i naziv opreme
+            rs.ac.uns.ftn.mobileapp.models.Equipment equipment = EquipmentFactory.getEquipmentById(equipmentId);
+            if (equipment != null) {
+                // Prikaži naziv opreme
+                txtEquipmentName.setText(equipment.getName());
+
+                // Prikaži sliku opreme
+                int drawableResId = equipment.getDrawableResId();
+                if (drawableResId != 0) {
+                    imgEquipmentReward.setImageResource(drawableResId);
+                } else {
+                    // Fallback placeholder ako slika nije pronađena
+                    imgEquipmentReward.setImageResource(R.drawable.boss_placeholder);
+                }
+            } else {
+                txtEquipmentName.setText(equipmentId);
+            }
         }
     }
 
-    // Shake senzor callback
+    // Shake senzor callback (zakomentarisano za emulator testiranje - koristiti kasnije na fizičkom uređaju)
+    /*
     @Override
     public void onSensorChanged(SensorEvent event) {
         if (event.sensor.getType() == Sensor.TYPE_ACCELEROMETER) {
@@ -522,4 +603,5 @@ public class BossBattleActivity extends AppCompatActivity implements SensorEvent
             sensorManager.registerListener(this, accelerometer, SensorManager.SENSOR_DELAY_NORMAL);
         }
     }
+    */
 }

@@ -55,7 +55,8 @@ public class XPService {
      * @param occurrenceId Occurrence ID that was marked as DONE
      * @param listener Callback listener
      */
-    public void awardXpForCompletedTask(String firebaseUid, int taskId, int occurrenceId, OnXpAwardedListener listener) {
+    public void
+    awardXpForCompletedTask(String firebaseUid, int taskId, int occurrenceId, OnXpAwardedListener listener) {
         // Get task details
         Task task = taskRepository.getById(taskId);
         if (task == null) {
@@ -261,9 +262,12 @@ public class XPService {
                 user.setExperiencePoints(user.getExperiencePoints() + xpAwarded);
                 user.setCurrentLevelXp(user.getCurrentLevelXp() + xpAwarded);
 
+                // Sačuvaj stari level pre provere level up-a
+                int oldLevel = user.getLevel();
+
                 // Check for level up
                 User updatedUser = LevelProgressionManager.checkAndProcessLevelUp(user);
-                boolean leveledUp = (updatedUser.getLevel() > user.getLevel());
+                boolean leveledUp = (updatedUser.getLevel() > oldLevel);
 
                 // Update user in Firebase
                 userRepository.updateUser(updatedUser, new FirestoreUserRepository.OnUserUpdatedListener() {

@@ -13,8 +13,9 @@ public class BossBattle {
     private String userId;          // Firebase UID korisnika
     private String bossId;          // ID bossa sa kojim se bori
     private int bossCurrentHP;      // Trenutni HP bossa
-    private int attacksUsed;        // Broj iskorišćenih napada (0-5)
-    private int attacksRemaining;   // Preostali napadi (max 5)
+    private int attacksUsed;        // Broj iskorišćenih napada
+    private int attacksRemaining;   // Preostali napadi
+    private int initialAttacks;     // Početni broj napada (može biti više od 5 sa EXTRA_ATTACK bonusom)
     private double successRate;     // Šansa za uspešan napad (0.0 - 1.0)
     private int playerPP;           // PP igrača (sa equipmentom)
     private BattleStatus status;    // Status borbe
@@ -52,6 +53,7 @@ public class BossBattle {
         this.bossCurrentHP = bossMaxHP;
         this.attacksUsed = 0;
         this.attacksRemaining = attacksRemaining;
+        this.initialAttacks = attacksRemaining; // Sačuvaj početni broj napada
         this.successRate = successRate;
         this.playerPP = playerPP;
         this.status = BattleStatus.IN_PROGRESS;
@@ -110,6 +112,14 @@ public class BossBattle {
 
     public void setAttacksRemaining(int attacksRemaining) {
         this.attacksRemaining = attacksRemaining;
+    }
+
+    public int getInitialAttacks() {
+        return initialAttacks;
+    }
+
+    public void setInitialAttacks(int initialAttacks) {
+        this.initialAttacks = initialAttacks;
     }
 
     public double getSuccessRate() {
