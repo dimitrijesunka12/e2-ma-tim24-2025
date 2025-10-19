@@ -27,10 +27,10 @@ public class BossService {
     private Random random;
 
     // Drop rate konstante
-    private static final double FULL_VICTORY_EQUIPMENT_DROP_CHANCE = 0.20; // 20%
+    private static final double FULL_VICTORY_EQUIPMENT_DROP_CHANCE = 1; // 20%
     private static final double PARTIAL_VICTORY_EQUIPMENT_DROP_CHANCE = 0.10; // 10%
     private static final double CLOTHING_DROP_RATE = 0.95; // 95%
-    private static final double WEAPON_DROP_RATE = 0.05; // 5%
+    private static final double WEAPON_DROP_RATE = 1; // 5%
 
     public BossService(Context context) {
         this.bossRepository = new BossRepository();

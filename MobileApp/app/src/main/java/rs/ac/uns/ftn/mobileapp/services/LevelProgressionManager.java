@@ -38,7 +38,7 @@ public class LevelProgressionManager {
      */
     public static int calculateXpForNextLevel(int currentLevel) {
         if (currentLevel == 1) {
-            return 200; // Prvi nivo zahteva 200 XP
+            return 50; // Prvi nivo zahteva 200 XP
         }
 
         // Rekurzivno računamo XP za prethodni nivo
@@ -46,9 +46,11 @@ public class LevelProgressionManager {
 
         // Formula: prevXP * 2 + prevXP / 2
         int rawXp = prevLevelXp * 2 + prevLevelXp / 2;
-
+        return rawXp;
         // Zaokruživanje na prvu narednu stotinu
-        return roundToNextHundred(rawXp);
+        //
+        //
+        //  return roundToNextHundred(rawXp);
     }
 
     /**

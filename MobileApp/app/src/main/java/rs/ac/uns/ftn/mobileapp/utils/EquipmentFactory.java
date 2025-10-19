@@ -12,6 +12,7 @@ import rs.ac.uns.ftn.mobileapp.enums.EquipmentType;
 import rs.ac.uns.ftn.mobileapp.enums.PotionSubType;
 import rs.ac.uns.ftn.mobileapp.enums.WeaponSubType;
 import rs.ac.uns.ftn.mobileapp.models.Equipment;
+import rs.ac.uns.ftn.mobileapp.models.Boss;
 
 /**
  * Factory class that defines all 10 equipment templates in the game
@@ -227,8 +228,11 @@ public class EquipmentFactory {
     }
 
     /**
-     * Izračunava cenu opreme na osnovu nivoa korisnika
-     * Privremeno: Nagrada od bosa = 100 * level
+     * Izračunava cenu opreme na osnovu nivoa trenutnog bossa
+     *
+     * Logika:
+     * - Ako boss nije kreiran (null) ili je boss level 1: cena je procenat od 200 (fiksno)
+     * - Za boss level 2+: cena je procenat od nagrade za prethodni boss level (Boss.calculateBossCoins)
      *
      * Prema specifikaciji:
      * - Napitak +20% PP = 50% od nagrade
@@ -238,31 +242,44 @@ public class EquipmentFactory {
      * - Rukavice = 60% od nagrade
      * - Štit = 60% od nagrade
      * - Čizme = 80% od nagrade
+     * - Upgrade oružja = 60% od nagrade
      *
      * @param equipmentId ID opreme
-     * @param userLevel Trenutni nivo korisnika
+     * @param bossLevel Trenutni nivo bossa za korisnika (može biti null ako boss nije kreiran)
      * @return Cena opreme
      */
-    public static int calculatePrice(String equipmentId, int userLevel) {
-        // Privremena formula: nagrada od prethodnog bosa = 100 * level
-        int previousBossReward = 100 * userLevel;
+    public static int calculatePrice(String equipmentId, Integer bossLevel) {
+        // Za slučaj kada boss nije kreiran (user level 1) ili je boss level 1
+        // koristimo fiksnu vrednost od 200
+        int baseReward;
+        if (bossLevel == null || bossLevel == 1) {
+            baseReward = 200;
+        } else {
+            // Cena se računa na osnovu nagrade od prethodnog boss-a
+            // npr. za boss level 3, gledamo nagradu za boss level 2
+            baseReward = Boss.calculateBossCoins(bossLevel - 1);
+        }
 
         switch (equipmentId) {
             case POTION_STRENGTH_20:
-                return (int) (previousBossReward * 0.5);
+                return (int) (baseReward * 0.5);
             case POTION_STRENGTH_40:
-                return (int) (previousBossReward * 0.7);
+                return (int) (baseReward * 0.7);
             case POTION_PERMANENT_5:
-                return previousBossReward * 2;
+                return baseReward * 2;
             case POTION_PERMANENT_10:
-                return previousBossReward * 10;
+                return baseReward * 10;
             case CLOTHING_GLOVES:
             case CLOTHING_SHIELD:
-                return (int) (previousBossReward * 0.6);
+                return (int) (baseReward * 0.6);
             case CLOTHING_BOOTS:
-                return (int) (previousBossReward * 0.8);
+                return (int) (baseReward * 0.8);
+            case WEAPON_SWORD:
+            case WEAPON_BOW:
+                // Upgrade oružja = 60% od nagrade
+                return (int) (baseReward * 0.6);
             default:
-                return 0; // Oružje se ne može kupiti
+                return 0;
         }
     }
 
@@ -288,5 +305,35 @@ public class EquipmentFactory {
             default:
                 return 0;
         }
+    }
+
+    /**
+     * Filtrira jedinstvena oružja koja korisnik poseduje u inventaru
+     * Ukoliko korisnik ima više istih oružja (npr. 2 mača), vraća samo jedan
+     *
+     * @param userInventory Lista UserEquipment objekata iz inventara korisnika
+     * @return Lista jedinstvenih Equipment objekata (oružja) koja korisnik poseduje
+     */
+    public static List<Equipment> getUserWeapons(List<rs.ac.uns.ftn.mobileapp.models.UserEquipment> userInventory) {
+        List<Equipment> userWeapons = new ArrayList<>();
+        List<String> addedWeaponIds = new ArrayList<>(); // Za praćenje već dodanih oružja
+
+        if (userInventory == null || userInventory.isEmpty()) {
+            return userWeapons;
+        }
+
+        for (rs.ac.uns.ftn.mobileapp.models.UserEquipment userEquipment : userInventory) {
+            Equipment equipment = getEquipmentById(userEquipment.getEquipmentId());
+
+            // Dodaj samo ako je oružje i ako već nije dodato
+            if (equipment != null && equipment.getType() == EquipmentType.WEAPON) {
+                if (!addedWeaponIds.contains(equipment.getId())) {
+                    userWeapons.add(equipment);
+                    addedWeaponIds.add(equipment.getId());
+                }
+            }
+        }
+
+        return userWeapons;
     }
 }
