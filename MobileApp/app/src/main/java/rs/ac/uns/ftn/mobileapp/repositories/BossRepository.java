@@ -4,24 +4,31 @@ import android.util.Log;
 
 import com.google.firebase.firestore.DocumentSnapshot;
 import com.google.firebase.firestore.FirebaseFirestore;
-import com.google.firebase.firestore.QueryDocumentSnapshot;
 
-import java.util.ArrayList;
 import java.util.HashMap;
-import java.util.List;
 import java.util.Map;
 
 import rs.ac.uns.ftn.mobileapp.models.Boss;
 
 /**
  * Repository za Boss entitete u Firestore
- * Bossi se čuvaju kao subcollection: users/{userId}/bosses/{level}
- * Svaki user ima svoj set bosseva
+ * Path: bosses (glavna collection, ne subcollection!)
+ * Query: WHERE userId == currentUser
+ *
+ * VAŽNO: Svaki user ima JEDAN Boss dokument koji se reciklira!
+ *
+ * Logika:
+ * - Prvi boss (level 1): HP = 200, coins = 200 (zakucano)
+ * - Kada user pobedi bossa: isDefeated = true
+ * - Kada user level-up i isDefeated == true:
+ *   - newHP = currentHP * 2 + currentHP / 2
+ *   - newCoins = currentCoins * 1.2
+ *   - level = newLevel
+ *   - isDefeated = false
  */
 public class BossRepository {
     private static final String TAG = "BossRepository";
-    private static final String COLLECTION_USERS = "users";
-    private static final String SUBCOLLECTION_BOSSES = "bosses";
+    private static final String COLLECTION_BOSSES = "bosses";
 
     private FirebaseFirestore db;
 
@@ -40,63 +47,29 @@ public class BossRepository {
         void onFailure(Exception e);
     }
 
-    public interface OnBossListFetchedListener {
-        void onSuccess(List<Boss> bosses);
-        void onFailure(Exception e);
-    }
-
     public interface OnBossUpdatedListener {
         void onSuccess();
         void onFailure(Exception e);
     }
 
     /**
-     * Kreira novog bossa za korisnika
-     * Čuva se u: users/{userId}/bosses/{level}
+     * Dohvata trenutnog bossa za korisnika
+     * Ako boss ne postoji, kreira level 1 bossa (HP=200, coins=200)
      */
-    public void createBoss(Boss boss, OnBossCreatedListener listener) {
-        Map<String, Object> bossData = new HashMap<>();
-        bossData.put("userId", boss.getUserId());
-        bossData.put("level", boss.getLevel());
-        bossData.put("maxHealthPoints", boss.getMaxHealthPoints());
-        bossData.put("isDefeated", boss.isDefeated());
-        bossData.put("imageName", boss.getImageName());
-        bossData.put("baseCoins", boss.getBaseCoins());
-
-        db.collection(COLLECTION_USERS)
-                .document(boss.getUserId())
-                .collection(SUBCOLLECTION_BOSSES)
-                .document(String.valueOf(boss.getLevel())) // Document ID je level (1, 2, 3...)
-                .set(bossData)
-                .addOnSuccessListener(aVoid -> {
-                    String bossId = String.valueOf(boss.getLevel());
-                    Log.d(TAG, "Boss created for user " + boss.getUserId() + " level " + boss.getLevel());
-                    listener.onSuccess(bossId);
-                })
-                .addOnFailureListener(e -> {
-                    Log.e(TAG, "Error creating boss", e);
-                    listener.onFailure(e);
-                });
-    }
-
-    /**
-     * Dobija bossa za određeni nivo korisnika
-     * Ako boss ne postoji, kreira ga automatski
-     */
-    public void getBossByLevel(String userId, int level, OnBossFetchedListener listener) {
-        db.collection(COLLECTION_USERS)
-                .document(userId)
-                .collection(SUBCOLLECTION_BOSSES)
-                .document(String.valueOf(level))
+    public void getCurrentBoss(String userId, OnBossFetchedListener listener) {
+        db.collection(COLLECTION_BOSSES)
+                .whereEqualTo("userId", userId)
+                .limit(1)
                 .get()
-                .addOnSuccessListener(documentSnapshot -> {
-                    if (documentSnapshot.exists()) {
+                .addOnSuccessListener(queryDocumentSnapshots -> {
+                    if (!queryDocumentSnapshots.isEmpty()) {
                         // Boss postoji
-                        Boss boss = documentSnapshotToBoss(documentSnapshot);
+                        DocumentSnapshot document = queryDocumentSnapshots.getDocuments().get(0);
+                        Boss boss = documentSnapshotToBoss(document);
                         listener.onSuccess(boss);
                     } else {
-                        // Boss ne postoji, kreiraj ga
-                        Boss newBoss = createBossForLevel(userId, level);
+                        // Boss ne postoji, kreiraj level 1 bossa sa zakucanim vrednostima
+                        Boss newBoss = new Boss(userId, 1, 200, false, 200);
                         createBoss(newBoss, new OnBossCreatedListener() {
                             @Override
                             public void onSuccess(String bossId) {
@@ -115,55 +88,38 @@ public class BossRepository {
     }
 
     /**
-     * Dobija sve bosseve za korisnika
+     * Kreira novog bossa (samo za level 1)
      */
-    public void getAllBossesForUser(String userId, OnBossListFetchedListener listener) {
-        db.collection(COLLECTION_USERS)
-                .document(userId)
-                .collection(SUBCOLLECTION_BOSSES)
-                .get()
-                .addOnSuccessListener(queryDocumentSnapshots -> {
-                    List<Boss> bosses = new ArrayList<>();
-                    for (QueryDocumentSnapshot document : queryDocumentSnapshots) {
-                        Boss boss = documentSnapshotToBoss(document);
-                        bosses.add(boss);
-                    }
-                    listener.onSuccess(bosses);
+    private void createBoss(Boss boss, OnBossCreatedListener listener) {
+        Map<String, Object> bossData = new HashMap<>();
+        bossData.put("userId", boss.getUserId());
+        bossData.put("level", boss.getLevel());
+        bossData.put("maxHealthPoints", boss.getMaxHealthPoints());
+        bossData.put("isDefeated", boss.isDefeated());
+        bossData.put("baseCoins", boss.getBaseCoins());
+
+        db.collection(COLLECTION_BOSSES)
+                .add(bossData)
+                .addOnSuccessListener(documentReference -> {
+                    String bossId = documentReference.getId();
+                    Log.d(TAG, "Boss created for user " + boss.getUserId() + " with ID: " + bossId);
+                    listener.onSuccess(bossId);
                 })
-                .addOnFailureListener(listener::onFailure);
+                .addOnFailureListener(e -> {
+                    Log.e(TAG, "Error creating boss", e);
+                    listener.onFailure(e);
+                });
     }
 
     /**
-     * Dobija sve nepobeđene bosseve za korisnika
+     * Označava bossa kao pobeđenog (isDefeated = true)
      */
-    public void getUndefeatedBosses(String userId, OnBossListFetchedListener listener) {
-        db.collection(COLLECTION_USERS)
-                .document(userId)
-                .collection(SUBCOLLECTION_BOSSES)
-                .whereEqualTo("isDefeated", false)
-                .get()
-                .addOnSuccessListener(queryDocumentSnapshots -> {
-                    List<Boss> bosses = new ArrayList<>();
-                    for (QueryDocumentSnapshot document : queryDocumentSnapshots) {
-                        Boss boss = documentSnapshotToBoss(document);
-                        bosses.add(boss);
-                    }
-                    listener.onSuccess(bosses);
-                })
-                .addOnFailureListener(listener::onFailure);
-    }
-
-    /**
-     * Označava bossa kao pobeđenog
-     */
-    public void markBossAsDefeated(String userId, int level, OnBossUpdatedListener listener) {
-        db.collection(COLLECTION_USERS)
-                .document(userId)
-                .collection(SUBCOLLECTION_BOSSES)
-                .document(String.valueOf(level))
+    public void markBossAsDefeated(String bossId, OnBossUpdatedListener listener) {
+        db.collection(COLLECTION_BOSSES)
+                .document(bossId)
                 .update("isDefeated", true)
                 .addOnSuccessListener(aVoid -> {
-                    Log.d(TAG, "Boss level " + level + " marked as defeated for user " + userId);
+                    Log.d(TAG, "Boss " + bossId + " marked as defeated");
                     listener.onSuccess();
                 })
                 .addOnFailureListener(e -> {
@@ -173,28 +129,35 @@ public class BossRepository {
     }
 
     /**
-     * Ažurira bossa
+     * Ažurira bossa na novi level (koristi TRENUTNE HP i coins vrednosti)
+     * Formula:
+     * - newHP = currentHP * 2 + currentHP / 2
+     * - newCoins = currentCoins * 1.2
+     * - isDefeated = false
      */
-    public void updateBoss(Boss boss, OnBossUpdatedListener listener) {
-        Map<String, Object> bossData = new HashMap<>();
-        bossData.put("userId", boss.getUserId());
-        bossData.put("level", boss.getLevel());
-        bossData.put("maxHealthPoints", boss.getMaxHealthPoints());
-        bossData.put("isDefeated", boss.isDefeated());
-        bossData.put("imageName", boss.getImageName());
-        bossData.put("baseCoins", boss.getBaseCoins());
+    public void updateBossToNewLevel(Boss currentBoss, int newLevel, OnBossUpdatedListener listener) {
+        // Kalkuliši nove vrednosti na osnovu TRENUTNIH vrednosti
+        int currentHP = currentBoss.getMaxHealthPoints();
+        int currentCoins = currentBoss.getBaseCoins();
 
-        db.collection(COLLECTION_USERS)
-                .document(boss.getUserId())
-                .collection(SUBCOLLECTION_BOSSES)
-                .document(String.valueOf(boss.getLevel()))
-                .update(bossData)
+        int newHP = currentHP * 2 + currentHP / 2;
+        int newCoins = (int) Math.round(currentCoins * 1.2);
+
+        Map<String, Object> updates = new HashMap<>();
+        updates.put("level", newLevel);
+        updates.put("maxHealthPoints", newHP);
+        updates.put("baseCoins", newCoins);
+        updates.put("isDefeated", false);
+
+        db.collection(COLLECTION_BOSSES)
+                .document(currentBoss.getId())
+                .update(updates)
                 .addOnSuccessListener(aVoid -> {
-                    Log.d(TAG, "Boss updated: level " + boss.getLevel());
+                    Log.d(TAG, "Boss " + currentBoss.getId() + " updated to level " + newLevel + " (HP: " + newHP + ", Coins: " + newCoins + ")");
                     listener.onSuccess();
                 })
                 .addOnFailureListener(e -> {
-                    Log.e(TAG, "Error updating boss", e);
+                    Log.e(TAG, "Error updating boss to new level", e);
                     listener.onFailure(e);
                 });
     }
@@ -209,18 +172,7 @@ public class BossRepository {
         boss.setLevel(snapshot.getLong("level").intValue());
         boss.setMaxHealthPoints(snapshot.getLong("maxHealthPoints").intValue());
         boss.setDefeated(snapshot.getBoolean("isDefeated"));
-        boss.setImageName(snapshot.getString("imageName"));
         boss.setBaseCoins(snapshot.getLong("baseCoins").intValue());
         return boss;
-    }
-
-    /**
-     * Kreira novog bossa za određeni nivo
-     */
-    private Boss createBossForLevel(String userId, int level) {
-        int hp = Boss.calculateBossHP(level);
-        int coins = Boss.calculateBossCoins(level);
-        String imageName = "boss_" + level;
-        return new Boss(userId, level, hp, false, imageName, coins);
     }
 }

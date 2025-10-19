@@ -33,7 +33,6 @@ import rs.ac.uns.ftn.mobileapp.models.User;
 import rs.ac.uns.ftn.mobileapp.repositories.BossRepository;
 import rs.ac.uns.ftn.mobileapp.repositories.FirestoreUserRepository;
 import rs.ac.uns.ftn.mobileapp.services.BossService;
-import rs.ac.uns.ftn.mobileapp.utils.EquipmentFactory;
 
 /**
  * Activity za Boss Battle prikaz i logiku
@@ -41,9 +40,11 @@ import rs.ac.uns.ftn.mobileapp.utils.EquipmentFactory;
  */
 public class BossBattleActivity extends AppCompatActivity implements SensorEventListener {
     private static final String TAG = "BossBattleActivity";
-    private static final String EXTRA_BOSS_LEVEL = "boss_level";
 
     // UI elementi
+    private LinearLayout layoutIntro;
+    private Button btnStartBattle;
+    private View layoutBattleContainer;
     private ImageView imgBoss;
     private View viewBossHpBar;
     private TextView txtBossHp;
@@ -84,10 +85,8 @@ public class BossBattleActivity extends AppCompatActivity implements SensorEvent
     private static final float SHAKE_THRESHOLD = 15.0f;
     private boolean chestOpened = false;
 
-    public static Intent newIntent(Context context, int bossLevel) {
-        Intent intent = new Intent(context, BossBattleActivity.class);
-        intent.putExtra(EXTRA_BOSS_LEVEL, bossLevel);
-        return intent;
+    public static Intent newIntent(Context context) {
+        return new Intent(context, BossBattleActivity.class);
     }
 
     @Override
@@ -107,18 +106,19 @@ public class BossBattleActivity extends AppCompatActivity implements SensorEvent
         sensorManager = (SensorManager) getSystemService(Context.SENSOR_SERVICE);
         accelerometer = sensorManager.getDefaultSensor(Sensor.TYPE_ACCELEROMETER);
 
-        // Dohvati boss level iz intenta
-        int bossLevel = getIntent().getIntExtra(EXTRA_BOSS_LEVEL, 1);
-
-        // Učitaj podatke i pokreni borbu
-        loadBattleData(bossLevel);
-
         // Setup button listeners
+        btnStartBattle.setOnClickListener(v -> startBattle());
         btnAttack.setOnClickListener(v -> performAttack());
         btnContinue.setOnClickListener(v -> finish());
     }
 
     private void initializeViews() {
+        // Intro screen
+        layoutIntro = findViewById(R.id.layout_intro);
+        btnStartBattle = findViewById(R.id.btn_start_battle);
+        layoutBattleContainer = findViewById(R.id.layout_battle_container);
+
+        // Battle UI
         imgBoss = findViewById(R.id.img_boss);
         viewBossHpBar = findViewById(R.id.view_boss_hp_bar);
         txtBossHp = findViewById(R.id.txt_boss_hp);
@@ -143,7 +143,18 @@ public class BossBattleActivity extends AppCompatActivity implements SensorEvent
         btnContinue = findViewById(R.id.btn_continue);
     }
 
-    private void loadBattleData(int bossLevel) {
+    private void startBattle() {
+        // Sakrij intro screen
+        layoutIntro.setVisibility(View.GONE);
+
+        // Prikaži battle UI
+        layoutBattleContainer.setVisibility(View.VISIBLE);
+
+        // Učitaj podatke i pokreni borbu
+        loadBattleData();
+    }
+
+    private void loadBattleData() {
         String userId = FirebaseAuth.getInstance().getCurrentUser().getUid();
 
         // Učitaj user-a
@@ -152,8 +163,8 @@ public class BossBattleActivity extends AppCompatActivity implements SensorEvent
             public void onSuccess(User user) {
                 currentUser = user;
 
-                // Učitaj bossa
-                bossRepository.getBossByLevel(userId, bossLevel, new BossRepository.OnBossFetchedListener() {
+                // Dohvati trenutnog bossa (query po userId iz bosses collection)
+                bossService.getCurrentBoss(userId, new BossService.OnBossFetchedListener() {
                     @Override
                     public void onSuccess(Boss boss) {
                         currentBoss = boss;
@@ -164,7 +175,7 @@ public class BossBattleActivity extends AppCompatActivity implements SensorEvent
 
                         // Ažuriraj UI
                         updateUI();
-                        startBossIdleAnimation();
+                        loadBossImage(true); // Učitaj idle sprite
                     }
 
                     @Override
@@ -201,7 +212,6 @@ public class BossBattleActivity extends AppCompatActivity implements SensorEvent
         txtSuccessRate.setText("Attack Success Rate: " + successRatePercent + "%");
 
         // Attacks Remaining
-        int attacksUsed = currentBattle.getAttacksUsed();
         int attacksRemaining = currentBattle.getAttacksRemaining();
         txtAttacksRemaining.setText("Attacks Remaining: " + attacksRemaining + " / 5");
 
@@ -229,6 +239,37 @@ public class BossBattleActivity extends AppCompatActivity implements SensorEvent
         animator.start();
     }
 
+    /**
+     * Učitava PNG sliku bossa (idle ili hit sprite)
+     * Koristi fiksne slike: boss_idle.png i boss_hit.png
+     */
+    private void loadBossImage(boolean isIdle) {
+        String spriteName = isIdle ? "boss_idle" : "boss_hit";
+        int resId = getResources().getIdentifier(spriteName, "drawable", getPackageName());
+
+        if (resId != 0) {
+            imgBoss.setImageResource(resId);
+        } else {
+            // Fallback na placeholder
+            imgBoss.setImageResource(R.drawable.boss_placeholder);
+            android.util.Log.w(TAG, "Boss sprite not found: " + spriteName);
+        }
+
+        if (isIdle) {
+            // Jednostavna "breathe" animacija za idle
+            ScaleAnimation scaleAnimation = new ScaleAnimation(
+                    1.0f, 1.05f,  // X scale
+                    1.0f, 1.05f,  // Y scale
+                    Animation.RELATIVE_TO_SELF, 0.5f,
+                    Animation.RELATIVE_TO_SELF, 0.5f
+            );
+            scaleAnimation.setDuration(1500);
+            scaleAnimation.setRepeatCount(Animation.INFINITE);
+            scaleAnimation.setRepeatMode(Animation.REVERSE);
+            imgBoss.startAnimation(scaleAnimation);
+        }
+    }
+
     private void performAttack() {
         if (!currentBattle.hasAttacksRemaining()) {
             return;
@@ -242,6 +283,7 @@ public class BossBattleActivity extends AppCompatActivity implements SensorEvent
 
         // Animiraj bossa (hit or miss)
         if (attackHit) {
+            loadBossImage(false); // Učitaj hit sprite
             playBossHitAnimation();
             int damageDealt = currentBattle.getPlayerPP();
             addToBattleLog("⚔️ Attack HIT! Dealt " + damageDealt + " damage!");
@@ -259,34 +301,14 @@ public class BossBattleActivity extends AppCompatActivity implements SensorEvent
             if (battleEnded) {
                 endBattle();
             } else {
-                // Vrati idle animaciju
-                startBossIdleAnimation();
+                // Vrati idle sprite
+                loadBossImage(true);
             }
         }, 800);
     }
 
-    private void startBossIdleAnimation() {
-        // TODO: Dodati idle sprite animaciju kada dobijemo slike
-        // Za sada samo postavi placeholder sliku
-        imgBoss.setImageResource(R.drawable.boss_placeholder);
-
-        // Jednostavna "breathe" animacija
-        ScaleAnimation scaleAnimation = new ScaleAnimation(
-                1.0f, 1.05f,  // X scale
-                1.0f, 1.05f,  // Y scale
-                Animation.RELATIVE_TO_SELF, 0.5f,
-                Animation.RELATIVE_TO_SELF, 0.5f
-        );
-        scaleAnimation.setDuration(1500);
-        scaleAnimation.setRepeatCount(Animation.INFINITE);
-        scaleAnimation.setRepeatMode(Animation.REVERSE);
-        imgBoss.startAnimation(scaleAnimation);
-    }
-
     private void playBossHitAnimation() {
         imgBoss.clearAnimation();
-
-        // TODO: Promeniti na "hit" sprite kada dobijemo slike
 
         // Shake animacija za hit
         ObjectAnimator shakeX = ObjectAnimator.ofFloat(imgBoss, "translationX", 0, -25, 25, -25, 25, -15, 15, -5, 5, 0);
@@ -346,8 +368,14 @@ public class BossBattleActivity extends AppCompatActivity implements SensorEvent
     private void showRewards() {
         layoutRewards.setVisibility(View.VISIBLE);
 
-        // TODO: Postaviti chest sliku kada dobijemo
-        imgChest.setImageResource(R.drawable.boss_placeholder); // Placeholder
+        // Učitaj chest_closed.png sliku
+        int chestResId = getResources().getIdentifier("chest_closed", "drawable", getPackageName());
+        if (chestResId != 0) {
+            imgChest.setImageResource(chestResId);
+        } else {
+            imgChest.setImageResource(R.drawable.boss_placeholder); // Fallback
+            android.util.Log.w(TAG, "chest_closed.png not found");
+        }
 
         // Startuj shake senzor listener
         if (accelerometer != null) {
@@ -361,6 +389,14 @@ public class BossBattleActivity extends AppCompatActivity implements SensorEvent
 
         // Stop shake senzor
         sensorManager.unregisterListener(this);
+
+        // Promeni na chest_open.png sliku
+        int chestOpenResId = getResources().getIdentifier("chest_open", "drawable", getPackageName());
+        if (chestOpenResId != 0) {
+            imgChest.setImageResource(chestOpenResId);
+        } else {
+            android.util.Log.w(TAG, "chest_open.png not found");
+        }
 
         // Chest animacija
         ScaleAnimation openAnimation = new ScaleAnimation(
@@ -380,15 +416,14 @@ public class BossBattleActivity extends AppCompatActivity implements SensorEvent
         new Handler().postDelayed(() -> {
             displayRewards();
 
-            // Ažuriraj bossa u Firestore - označi kao pobeđenog
+            // Ažuriraj bossa u Firestore - označi kao pobeđenog (isDefeated = true)
             if (currentBattle.isBossDefeated()) {
                 bossRepository.markBossAsDefeated(
-                        currentUser.getFirebaseUid(),
-                        currentBoss.getLevel(),
+                        currentBoss.getId(),
                         new BossRepository.OnBossUpdatedListener() {
                             @Override
                             public void onSuccess() {
-                                // Boss označen kao pobeđen
+                                android.util.Log.d(TAG, "Boss marked as defeated");
                             }
 
                             @Override
@@ -404,7 +439,7 @@ public class BossBattleActivity extends AppCompatActivity implements SensorEvent
             userRepository.updateUser(currentUser, new FirestoreUserRepository.OnUserUpdatedListener() {
                 @Override
                 public void onSuccess() {
-                    // Coins ažurirani
+                    android.util.Log.d(TAG, "User coins updated");
                 }
 
                 @Override
@@ -430,7 +465,6 @@ public class BossBattleActivity extends AppCompatActivity implements SensorEvent
 
             // TODO: Prikazati pravu sliku i naziv opreme kada kolega završi equipment system
             txtEquipmentName.setText(equipmentId);
-            // imgEquipmentReward.setImageResource(...);
         }
     }
 

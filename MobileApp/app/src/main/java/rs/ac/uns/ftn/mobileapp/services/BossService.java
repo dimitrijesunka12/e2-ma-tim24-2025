@@ -237,8 +237,89 @@ public class BossService {
     }
 
     /**
-     * Listener interfejs za rezultat borbe
+     * Priprema bossa za borbu nakon level-up
+     * Logika:
+     * - Ako je boss.isDefeated == true → update bossa na user.level i postavi isDefeated = false
+     * - Ako je boss.isDefeated == false → user mora da se bori sa istim bossom
+     *
+     * @param user Trenutni user
+     * @param listener Callback
      */
+    public void prepareBossForBattle(User user, OnBossPreparedListener listener) {
+        String userId = user.getFirebaseUid();
+        int userLevel = user.getLevel();
+
+        // Dohvati trenutnog bossa
+        bossRepository.getCurrentBoss(userId, new BossRepository.OnBossFetchedListener() {
+            @Override
+            public void onSuccess(Boss boss) {
+                if (boss.isDefeated()) {
+                    // Boss je pobeđen, update na novi level
+                    bossRepository.updateBossToNewLevel(boss, userLevel, new BossRepository.OnBossUpdatedListener() {
+                        @Override
+                        public void onSuccess() {
+                            // Dohvati ažuriranog bossa
+                            bossRepository.getCurrentBoss(userId, new BossRepository.OnBossFetchedListener() {
+                                @Override
+                                public void onSuccess(Boss updatedBoss) {
+                                    listener.onSuccess(updatedBoss);
+                                }
+
+                                @Override
+                                public void onFailure(Exception e) {
+                                    listener.onFailure(e);
+                                }
+                            });
+                        }
+
+                        @Override
+                        public void onFailure(Exception e) {
+                            listener.onFailure(e);
+                        }
+                    });
+                } else {
+                    // Boss nije pobeđen, user se bori sa njim ponovo
+                    listener.onSuccess(boss);
+                }
+            }
+
+            @Override
+            public void onFailure(Exception e) {
+                listener.onFailure(e);
+            }
+        });
+    }
+
+    /**
+     * Dohvata trenutnog bossa za korisnika (wrapper oko repository metode)
+     */
+    public void getCurrentBoss(String userId, OnBossFetchedListener listener) {
+        bossRepository.getCurrentBoss(userId, new BossRepository.OnBossFetchedListener() {
+            @Override
+            public void onSuccess(Boss boss) {
+                listener.onSuccess(boss);
+            }
+
+            @Override
+            public void onFailure(Exception e) {
+                listener.onFailure(e);
+            }
+        });
+    }
+
+    /**
+     * Listener interfejsi
+     */
+    public interface OnBossPreparedListener {
+        void onSuccess(Boss boss);
+        void onFailure(Exception e);
+    }
+
+    public interface OnBossFetchedListener {
+        void onSuccess(Boss boss);
+        void onFailure(Exception e);
+    }
+
     public interface OnBattleCompletedListener {
         void onSuccess(BossBattle battle, Boss boss);
         void onFailure(Exception e);
