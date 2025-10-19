@@ -19,19 +19,25 @@ import rs.ac.uns.ftn.mobileapp.utils.EquipmentFactory;
 public class ShopEquipmentAdapter extends RecyclerView.Adapter<ShopEquipmentAdapter.EquipmentViewHolder> {
 
     private List<Equipment> equipmentList;
-    private int userLevel;
+    private Integer bossLevel; // Nivo bossa (koristi se za računanje cena)
     private int userCoins;
     private OnEquipmentPurchaseListener purchaseListener;
+    private boolean isUpgradeMode; // True ako je ovo upgrade oružja
 
     public interface OnEquipmentPurchaseListener {
         void onPurchase(Equipment equipment, int price);
     }
 
-    public ShopEquipmentAdapter(List<Equipment> equipmentList, int userLevel, int userCoins, OnEquipmentPurchaseListener listener) {
+    public ShopEquipmentAdapter(List<Equipment> equipmentList, Integer bossLevel, int userCoins, OnEquipmentPurchaseListener listener) {
+        this(equipmentList, bossLevel, userCoins, listener, false);
+    }
+
+    public ShopEquipmentAdapter(List<Equipment> equipmentList, Integer bossLevel, int userCoins, OnEquipmentPurchaseListener listener, boolean isUpgradeMode) {
         this.equipmentList = equipmentList;
-        this.userLevel = userLevel;
+        this.bossLevel = bossLevel;
         this.userCoins = userCoins;
         this.purchaseListener = listener;
+        this.isUpgradeMode = isUpgradeMode;
     }
 
     @NonNull
@@ -45,12 +51,15 @@ public class ShopEquipmentAdapter extends RecyclerView.Adapter<ShopEquipmentAdap
     @Override
     public void onBindViewHolder(@NonNull EquipmentViewHolder holder, int position) {
         Equipment equipment = equipmentList.get(position);
-        int price = EquipmentFactory.calculatePrice(equipment.getId(), userLevel);
+        int price = EquipmentFactory.calculatePrice(equipment.getId(), bossLevel);
 
         holder.nameTextView.setText(equipment.getName());
         holder.bonusTextView.setText(getBonusDescription(equipment));
         holder.priceTextView.setText(String.valueOf(price));
         holder.equipmentImageView.setImageResource(equipment.getDrawableResId());
+
+        // Postavi tekst dugmeta
+        holder.buyButton.setText(isUpgradeMode ? "Unapredi" : "Kupi");
 
         // Enable/disable buy button based on coins
         boolean canAfford = userCoins >= price;

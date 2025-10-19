@@ -22,9 +22,11 @@ import java.util.UUID;
 import rs.ac.uns.ftn.mobileapp.R;
 import rs.ac.uns.ftn.mobileapp.adapters.ShopEquipmentAdapter;
 import rs.ac.uns.ftn.mobileapp.fragments.ShopEquipmentFragment;
+import rs.ac.uns.ftn.mobileapp.models.Boss;
 import rs.ac.uns.ftn.mobileapp.models.Equipment;
 import rs.ac.uns.ftn.mobileapp.models.User;
 import rs.ac.uns.ftn.mobileapp.models.UserEquipment;
+import rs.ac.uns.ftn.mobileapp.repositories.BossRepository;
 import rs.ac.uns.ftn.mobileapp.utils.EquipmentFactory;
 
 public class ShopActivity extends AppCompatActivity {
@@ -38,6 +40,8 @@ public class ShopActivity extends AppCompatActivity {
     private String userId;
 
     private User currentUser;
+    private Integer currentBossLevel; // Nivo trenutnog bossa (null ako boss nije kreiran)
+    private BossRepository bossRepository;
     private List<ShopEquipmentFragment> fragments = new ArrayList<>();
 
     @Override
@@ -48,6 +52,7 @@ public class ShopActivity extends AppCompatActivity {
         db = FirebaseFirestore.getInstance();
         auth = FirebaseAuth.getInstance();
         userId = auth.getCurrentUser().getUid();
+        bossRepository = new BossRepository();
 
         initViews();
         loadUserData();
@@ -65,12 +70,30 @@ public class ShopActivity extends AppCompatActivity {
                 .addOnSuccessListener(documentSnapshot -> {
                     currentUser = documentSnapshot.toObject(User.class);
                     if (currentUser != null) {
-                        setupShop();
+                        // Učitaj boss level
+                        loadBossLevel();
                     }
                 })
                 .addOnFailureListener(e -> {
                     Toast.makeText(this, "Greška pri učitavanju podataka", Toast.LENGTH_SHORT).show();
                 });
+    }
+
+    private void loadBossLevel() {
+        bossRepository.getCurrentBoss(userId, new BossRepository.OnBossFetchedListener() {
+            @Override
+            public void onSuccess(Boss boss) {
+                currentBossLevel =  boss.isDefeated() ? boss.getLevel() : boss.getLevel() -1;
+                setupShop();
+            }
+
+            @Override
+            public void onFailure(Exception e) {
+                // Boss nije kreiran (user je level 1)
+                currentBossLevel = null;
+                setupShop();
+            }
+        });
     }
 
     private void setupShop() {
@@ -80,18 +103,28 @@ public class ShopActivity extends AppCompatActivity {
         // Get equipment lists
         List<Equipment> potions = EquipmentFactory.getAllPotions();
         List<Equipment> clothing = EquipmentFactory.getAllClothing();
+        List<Equipment> userWeapons = EquipmentFactory.getUserWeapons(currentUser.getInventory());
 
-        // Create fragments
+        // Create fragments - koristi currentBossLevel umesto user level-a za računanje cena
         ShopEquipmentFragment potionsFragment = ShopEquipmentFragment.newInstance(
-                potions, currentUser.getLevel(), currentUser.getCoins());
+                potions, currentBossLevel, currentUser.getCoins());
         potionsFragment.setPurchaseListener(this::onEquipmentPurchase);
 
         ShopEquipmentFragment clothingFragment = ShopEquipmentFragment.newInstance(
-                clothing, currentUser.getLevel(), currentUser.getCoins());
+                clothing, currentBossLevel, currentUser.getCoins());
         clothingFragment.setPurchaseListener(this::onEquipmentPurchase);
 
         fragments.add(potionsFragment);
         fragments.add(clothingFragment);
+
+        // Dodaj tab za upgrade oružja samo ako korisnik ima oružja
+        boolean hasWeapons = !userWeapons.isEmpty();
+        if (hasWeapons) {
+            ShopEquipmentFragment weaponsFragment = ShopEquipmentFragment.newInstance(
+                    userWeapons, currentBossLevel, currentUser.getCoins(), true);
+            weaponsFragment.setPurchaseListener(this::onWeaponUpgrade);
+            fragments.add(weaponsFragment);
+        }
 
         // Setup ViewPager
         viewPager.setAdapter(new FragmentStateAdapter(this) {
@@ -109,7 +142,15 @@ public class ShopActivity extends AppCompatActivity {
 
         // Setup TabLayout
         new TabLayoutMediator(tabLayout, viewPager,
-                (tab, position) -> tab.setText(position == 0 ? "Napici" : "Odeća")
+                (tab, position) -> {
+                    if (position == 0) {
+                        tab.setText("Napici");
+                    } else if (position == 1) {
+                        tab.setText("Odeća");
+                    } else {
+                        tab.setText("Oružje");
+                    }
+                }
         ).attach();
     }
 
@@ -154,6 +195,35 @@ public class ShopActivity extends AppCompatActivity {
                     Toast.makeText(this, "Greška pri kupovini", Toast.LENGTH_SHORT).show();
                     // Rollback
                     currentUser.removeFromInventory(userEquipmentId);
+                    currentUser.setCoins(currentUser.getCoins() + price);
+                });
+    }
+
+    private void onWeaponUpgrade(Equipment equipment, int price) {
+        // Check if user has enough coins
+        if (currentUser.getCoins() < price) {
+            Toast.makeText(this, "Nemate dovoljno novčića!", Toast.LENGTH_SHORT).show();
+            return;
+        }
+
+        // Deduct coins
+        currentUser.setCoins(currentUser.getCoins() - price);
+
+        // Update Firebase
+        db.collection("users").document(userId)
+                .update("coins", currentUser.getCoins())
+                .addOnSuccessListener(aVoid -> {
+                    Toast.makeText(this, "Oružje \"" + equipment.getName() + "\" uspešno unapređeno!", Toast.LENGTH_SHORT).show();
+
+                    // Update UI
+                    coinsTextView.setText(String.valueOf(currentUser.getCoins()));
+                    for (ShopEquipmentFragment fragment : fragments) {
+                        fragment.updateUserCoins(currentUser.getCoins());
+                    }
+                })
+                .addOnFailureListener(e -> {
+                    Toast.makeText(this, "Greška pri unapređenju", Toast.LENGTH_SHORT).show();
+                    // Rollback
                     currentUser.setCoins(currentUser.getCoins() + price);
                 });
     }

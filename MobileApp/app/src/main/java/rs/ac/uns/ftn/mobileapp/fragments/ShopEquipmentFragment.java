@@ -20,19 +20,27 @@ import rs.ac.uns.ftn.mobileapp.models.Equipment;
 public class ShopEquipmentFragment extends Fragment {
 
     private static final String ARG_EQUIPMENT_LIST = "equipment_list";
-    private static final String ARG_USER_LEVEL = "user_level";
+    private static final String ARG_BOSS_LEVEL = "boss_level";
     private static final String ARG_USER_COINS = "user_coins";
+    private static final String ARG_IS_UPGRADE_MODE = "is_upgrade_mode";
 
     private RecyclerView recyclerView;
     private ShopEquipmentAdapter adapter;
     private ShopEquipmentAdapter.OnEquipmentPurchaseListener purchaseListener;
 
-    public static ShopEquipmentFragment newInstance(List<Equipment> equipmentList, int userLevel, int userCoins) {
+    public static ShopEquipmentFragment newInstance(List<Equipment> equipmentList, Integer bossLevel, int userCoins) {
+        return newInstance(equipmentList, bossLevel, userCoins, false);
+    }
+
+    public static ShopEquipmentFragment newInstance(List<Equipment> equipmentList, Integer bossLevel, int userCoins, boolean isUpgradeMode) {
         ShopEquipmentFragment fragment = new ShopEquipmentFragment();
         Bundle args = new Bundle();
         args.putSerializable(ARG_EQUIPMENT_LIST, (java.io.Serializable) equipmentList);
-        args.putInt(ARG_USER_LEVEL, userLevel);
+        if (bossLevel != null) {
+            args.putInt(ARG_BOSS_LEVEL, bossLevel);
+        }
         args.putInt(ARG_USER_COINS, userCoins);
+        args.putBoolean(ARG_IS_UPGRADE_MODE, isUpgradeMode);
         fragment.setArguments(args);
         return fragment;
     }
@@ -56,10 +64,12 @@ public class ShopEquipmentFragment extends Fragment {
 
         if (getArguments() != null) {
             List<Equipment> equipmentList = (List<Equipment>) getArguments().getSerializable(ARG_EQUIPMENT_LIST);
-            int userLevel = getArguments().getInt(ARG_USER_LEVEL);
+            Integer bossLevel = getArguments().containsKey(ARG_BOSS_LEVEL) ?
+                getArguments().getInt(ARG_BOSS_LEVEL) : null;
             int userCoins = getArguments().getInt(ARG_USER_COINS);
+            boolean isUpgradeMode = getArguments().getBoolean(ARG_IS_UPGRADE_MODE, false);
 
-            adapter = new ShopEquipmentAdapter(equipmentList, userLevel, userCoins, purchaseListener);
+            adapter = new ShopEquipmentAdapter(equipmentList, bossLevel, userCoins, purchaseListener, isUpgradeMode);
             recyclerView.setAdapter(adapter);
         }
     }

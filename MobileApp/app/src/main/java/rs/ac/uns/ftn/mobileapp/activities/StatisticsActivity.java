@@ -416,7 +416,7 @@ public class StatisticsActivity extends AppCompatActivity {
 
         // Configure Y axis (average XP)
         difficultyLineChart.getAxisLeft().setAxisMinimum(0f);
-        difficultyLineChart.getAxisLeft().setAxisMaximum(5.5f);  // Max is 5 (HARD)
+        difficultyLineChart.getAxisLeft().setAxisMaximum(20f);  // Max is 20 (EXTREMELY_HARD)
         difficultyLineChart.getAxisLeft().setGranularity(1f);
         difficultyLineChart.getAxisLeft().setTextSize(10f);
         difficultyLineChart.getAxisRight().setEnabled(false);

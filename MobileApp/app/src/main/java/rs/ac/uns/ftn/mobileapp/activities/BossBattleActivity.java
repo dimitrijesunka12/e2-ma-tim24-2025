@@ -25,6 +25,7 @@ import android.widget.Toast;
 import androidx.appcompat.app.AppCompatActivity;
 
 import com.google.firebase.auth.FirebaseAuth;
+import com.google.firebase.firestore.FirebaseFirestore;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -81,7 +82,9 @@ public class BossBattleActivity extends AppCompatActivity /* implements SensorEv
     private BossBattleService bossBattleService;
     private BossRepository bossRepository;
     private FirestoreUserRepository userRepository;
-
+    private FirebaseFirestore db;
+    private FirebaseAuth auth;
+    private String userId;
     // Battle state
     private Boss currentBoss;
     private BossBattle currentBattle;
@@ -109,7 +112,9 @@ public class BossBattleActivity extends AppCompatActivity /* implements SensorEv
         bossBattleService = new BossBattleService(this);
         bossRepository = new BossRepository();
         userRepository = new FirestoreUserRepository();
-
+        db = FirebaseFirestore.getInstance();
+        auth = FirebaseAuth.getInstance();
+        userId = auth.getCurrentUser().getUid();
         // Inicijalizuj UI
         initializeViews();
 
@@ -519,17 +524,35 @@ public class BossBattleActivity extends AppCompatActivity /* implements SensorEv
             // Ažuriraj levelStartTimestamp na trenutni datum (etapa je završena)
             currentUser.setLevelStartTimestamp(System.currentTimeMillis());
 
-            userRepository.updateUser(currentUser, new FirestoreUserRepository.OnUserUpdatedListener() {
-                @Override
-                public void onSuccess() {
-                    android.util.Log.d(TAG, "User coins and levelStartTimestamp updated");
-                }
+            // Dodaj dropovanu opremu u inventar ako postoji
+            String droppedEquipmentId = currentBattle.getEquipmentDropped();
+            if (droppedEquipmentId != null) {
+                String userEquipmentId = java.util.UUID.randomUUID().toString();
+                int initialUses = EquipmentFactory.getInitialUses(droppedEquipmentId);
+                UserEquipment userEquipment = new UserEquipment(
+                        userEquipmentId,
+                        droppedEquipmentId,
+                        initialUses
+                );
+                currentUser.addToInventory(userEquipment);
+                android.util.Log.d(TAG, "Added dropped equipment to inventory: " + droppedEquipmentId);
+            }
 
-                @Override
-                public void onFailure(Exception e) {
-                    Toast.makeText(BossBattleActivity.this, "Failed to update user", Toast.LENGTH_SHORT).show();
-                }
-            });
+            // Ažuriraj sve promene u Firestore (coins, inventory, levelStartTimestamp)
+            java.util.Map<String, Object> updates = new java.util.HashMap<>();
+            updates.put("coins", currentUser.getCoins());
+            updates.put("inventory", currentUser.getInventory());
+            updates.put("levelStartTimestamp", currentUser.getLevelStartTimestamp());
+
+            db.collection("users").document(userId)
+                    .update(updates)
+                    .addOnSuccessListener(aVoid -> {
+                        android.util.Log.d(TAG, "User coins, inventory and levelStartTimestamp updated successfully");
+                    })
+                    .addOnFailureListener(e -> {
+                        Toast.makeText(BossBattleActivity.this, "Failed to update user: " + e.getMessage(), Toast.LENGTH_SHORT).show();
+                        android.util.Log.e(TAG, "Failed to update user", e);
+                    });
         }, 500);
     }
 

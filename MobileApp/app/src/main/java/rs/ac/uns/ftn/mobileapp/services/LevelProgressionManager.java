@@ -46,10 +46,11 @@ public class LevelProgressionManager {
 
         // Formula: prevXP * 2 + prevXP / 2
         int rawXp = prevLevelXp * 2 + prevLevelXp / 2;
-
-        // Zaokruživanje na prvu narednu stotinu
-        //return roundToNextHundred(rawXp);
         return rawXp;
+        // Zaokruživanje na prvu narednu stotinu
+        //
+        //
+        //  return roundToNextHundred(rawXp);
     }
 
     /**
