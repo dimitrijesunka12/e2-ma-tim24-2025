@@ -257,7 +257,7 @@ public class EquipmentFactory {
         } else {
             // Cena se računa na osnovu nagrade od prethodnog boss-a
             // npr. za boss level 3, gledamo nagradu za boss level 2
-            baseReward = Boss.calculateBossCoins(bossLevel - 1);
+            baseReward = Boss.calculateBossCoins(bossLevel);
         }
 
         switch (equipmentId) {

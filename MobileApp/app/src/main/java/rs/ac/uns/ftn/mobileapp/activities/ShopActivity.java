@@ -83,7 +83,7 @@ public class ShopActivity extends AppCompatActivity {
         bossRepository.getCurrentBoss(userId, new BossRepository.OnBossFetchedListener() {
             @Override
             public void onSuccess(Boss boss) {
-                currentBossLevel = boss.getLevel();
+                currentBossLevel =  boss.isDefeated() ? boss.getLevel() : boss.getLevel() -1;
                 setupShop();
             }
 
