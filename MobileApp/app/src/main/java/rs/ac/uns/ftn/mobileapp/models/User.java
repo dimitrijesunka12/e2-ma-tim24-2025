@@ -25,6 +25,8 @@ public class User {
     private int coins; // Broj novčića (privatno)
     private int badgeCount; // Broj bedževa (javno)
     private List<UserEquipment> inventory; // Inventory - svi equipmenti koje korisnik poseduje
+    private List<String> friendsIds; // Prijeatelji - njihovi id-jevi
+    private String allianceId; // trenutni savez kojem pripada
 
     // Statistics fields (minimal - rest is calculated from database queries)
     private int activeDaysCount; // Broj dana aktivnog korišćenja aplikacije (uzastopno)
@@ -43,6 +45,7 @@ public class User {
         this.username = username;
         this.avatarId = avatarId;
         this.emailVerified = false;
+        this.allianceId = null;
         this.registrationTimestamp = System.currentTimeMillis();
         initializeProfileDefaults();
     }
@@ -53,6 +56,7 @@ public class User {
         this.username = username;
         this.avatarId = avatarId;
         this.emailVerified = false;
+        this.allianceId = null;
         this.registrationTimestamp = System.currentTimeMillis();
         initializeProfileDefaults();
     }
@@ -414,5 +418,21 @@ public class User {
         if (currentTaskStreak > longestTaskStreak) {
             longestTaskStreak = currentTaskStreak;
         }
+    }
+
+    public List<String> getFriendsIds() {
+        return friendsIds;
+    }
+
+    public void setFriendsIds(List<String> friendsIds) {
+        this.friendsIds = friendsIds;
+    }
+
+    public String getAllianceId() {
+        return allianceId;
+    }
+
+    public void setAllianceId(String allianceId) {
+        this.allianceId = allianceId;
     }
 }
