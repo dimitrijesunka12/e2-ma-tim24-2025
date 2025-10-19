@@ -487,8 +487,9 @@ public class FriendsActivity extends AppCompatActivity {
     }
 
     private void viewUserProfile(User user) {
-        // TODO: Open user profile activity
-        Toast.makeText(this, "Profil: " + user.getUsername(), Toast.LENGTH_SHORT).show();
+        Intent intent = new Intent(this, UserProfileActivity.class);
+        intent.putExtra(UserProfileActivity.EXTRA_USER_ID, user.getFirebaseUid());
+        startActivity(intent);
     }
 
     private void showLoading(boolean show) {
