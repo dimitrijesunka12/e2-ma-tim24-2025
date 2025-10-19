@@ -7,6 +7,56 @@
     android:padding="16dp"
     tools:context=".activities.BossBattleActivity">
 
+    <!-- Intro Screen (Initial state before battle starts) -->
+    <LinearLayout
+        android:id="@+id/layout_intro"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:gravity="center"
+        android:orientation="vertical"
+        android:padding="32dp">
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="⚔️ BOSS BATTLE ⚔️"
+            android:textColor="#FFD700"
+            android:textSize="32sp"
+            android:textStyle="bold"
+            android:textAlignment="center" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:text="Prepare yourself, warrior!\nYou have 5 attacks to defeat the boss."
+            android:textColor="#FFFFFF"
+            android:textSize="16sp"
+            android:textAlignment="center"
+            android:lineSpacingExtra="4dp" />
+
+        <Button
+            android:id="@+id/btn_start_battle"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="40dp"
+            android:backgroundTint="#FF4444"
+            android:text="START BATTLE"
+            android:textColor="#FFFFFF"
+            android:textSize="20sp"
+            android:textStyle="bold"
+            android:paddingHorizontal="48dp"
+            android:paddingVertical="16dp"
+            android:elevation="6dp" />
+    </LinearLayout>
+
+    <!-- Battle Container (Hidden initially until battle starts) -->
+    <RelativeLayout
+        android:id="@+id/layout_battle_container"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:visibility="gone">
+
     <!-- Boss Image (Animated - idle/hit sprites) -->
     <ImageView
         android:id="@+id/img_boss"
@@ -325,5 +375,8 @@
                 android:paddingHorizontal="40dp" />
         </LinearLayout>
     </LinearLayout>
+
+    </RelativeLayout>
+    <!-- End of Battle Container -->
 
 </RelativeLayout>

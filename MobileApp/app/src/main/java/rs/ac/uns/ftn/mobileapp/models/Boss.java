@@ -8,10 +8,9 @@ package rs.ac.uns.ftn.mobileapp.models;
 public class Boss {
     private String id;              // Firestore document ID
     private String userId;          // Firebase UID korisnika
-    private int level;              // Nivo bossa (1, 2, 3...)
+    private int level;              // Nivo bossa (1, 2, 3...
     private int maxHealthPoints;    // Maksimalni HP (200 za prvog, zatim formula: prevHP * 2 + prevHP / 2)
     private boolean isDefeated;     // Da li je ovaj user pobedio ovog bossa
-    private String imageName;       // Ime slike bossa za vizuelnu reprezentaciju (npr. "boss_1")
     private int baseCoins;          // Osnovni broj novčića za pobedu (200 za prvog, 20% više za svaki sledeći)
 
     // Konstruktor bez parametara (za Firestore)
@@ -19,23 +18,21 @@ public class Boss {
     }
 
     // Konstruktor za kreiranje novog bossa
-    public Boss(String userId, int level, int maxHealthPoints, boolean isDefeated, String imageName, int baseCoins) {
+    public Boss(String userId, int level, int maxHealthPoints, boolean isDefeated, int baseCoins) {
         this.userId = userId;
         this.level = level;
         this.maxHealthPoints = maxHealthPoints;
         this.isDefeated = isDefeated;
-        this.imageName = imageName;
         this.baseCoins = baseCoins;
     }
 
     // Konstruktor sa ID-em
-    public Boss(String id, String userId, int level, int maxHealthPoints, boolean isDefeated, String imageName, int baseCoins) {
+    public Boss(String id, String userId, int level, int maxHealthPoints, boolean isDefeated, int baseCoins) {
         this.id = id;
         this.userId = userId;
         this.level = level;
         this.maxHealthPoints = maxHealthPoints;
         this.isDefeated = isDefeated;
-        this.imageName = imageName;
         this.baseCoins = baseCoins;
     }
 
@@ -80,14 +77,6 @@ public class Boss {
         isDefeated = defeated;
     }
 
-    public String getImageName() {
-        return imageName;
-    }
-
-    public void setImageName(String imageName) {
-        this.imageName = imageName;
-    }
-
     public int getBaseCoins() {
         return baseCoins;
     }
@@ -104,7 +93,6 @@ public class Boss {
                 ", level=" + level +
                 ", maxHealthPoints=" + maxHealthPoints +
                 ", isDefeated=" + isDefeated +
-                ", imageName='" + imageName + '\'' +
                 ", baseCoins=" + baseCoins +
                 '}';
     }

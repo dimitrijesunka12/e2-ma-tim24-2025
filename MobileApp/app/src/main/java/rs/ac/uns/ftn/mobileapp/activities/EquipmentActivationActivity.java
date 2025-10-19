@@ -274,7 +274,6 @@ public class EquipmentActivationActivity extends AppCompatActivity
 
                         // Navigate to BossBattleActivity with equipped items
                         Intent intent = new Intent(EquipmentActivationActivity.this, BossBattleActivity.class);
-                        intent.putExtra("BOSS_LEVEL", currentUser.getLevel());
                         intent.putStringArrayListExtra("EQUIPPED_EQUIPMENT_IDS",
                                 new ArrayList<>(equippedEquipmentIds));
                         startActivity(intent);
