@@ -532,32 +532,6 @@ public class TaskOccurrenceRepository {
     }
 
     /**
-     * Broji taskove koji su uključeni u user XP za success rate calculation
-     * @param firebaseUid Firebase UID korisnika
-     * @return Broj taskova sa isIncludedInUserXp = true
-     */
-    public int countTasksIncludedInUserXp(String firebaseUid) {
-        SQLiteDatabase db = dbHelper.getReadableDatabase();
-        int count = 0;
-
-        String query = "SELECT COUNT(*) as count " +
-                "FROM " + DatabaseHelper.TABLE_TASK_OCCURRENCES + " toc " +
-                "INNER JOIN " + DatabaseHelper.TABLE_TASKS + " t ON toc." + DatabaseHelper.COLUMN_TASK_ID + " = t." + DatabaseHelper.COLUMN_ID +
-                " WHERE t." + DatabaseHelper.COLUMN_FIREBASE_UID_TASK + " = ? " +
-                "   AND toc." + DatabaseHelper.COLUMN_IS_INCLUDED_IN_USER_XP + " = 1";
-
-        android.database.Cursor cursor = db.rawQuery(query, new String[]{firebaseUid});
-
-        if (cursor.moveToFirst()) {
-            count = cursor.getInt(0);
-        }
-
-        cursor.close();
-        db.close();
-        return count;
-    }
-
-    /**
      * Broji taskove za određenu etapu (period vremena) koji su uključeni u XP
      * @param firebaseUid Firebase UID korisnika
      * @param levelStartTimestamp Timestamp kada je user postao trenutni nivo (početak etape)
@@ -598,7 +572,7 @@ public class TaskOccurrenceRepository {
      * Računa DONE + NOT_DONE + ACTIVE (ignoriše PAUSED, CANCELED, DELETED)
      * @param firebaseUid Firebase UID korisnika
      * @param levelStartTimestamp Timestamp kada je user postao trenutni nivo (početak etape)
-     * @return Ukupan broj relevantnih taskova završenih od levelStartTimestamp
+     * @return Ukupan broj relevantnih task occurrences kreiranih od levelStartTimestamp
      */
     public int countTotalTasksForEtapa(String firebaseUid, Long levelStartTimestamp) {
         SQLiteDatabase db = dbHelper.getReadableDatabase();
@@ -614,7 +588,7 @@ public class TaskOccurrenceRepository {
                 "FROM " + DatabaseHelper.TABLE_TASK_OCCURRENCES + " toc " +
                 "INNER JOIN " + DatabaseHelper.TABLE_TASKS + " t ON toc." + DatabaseHelper.COLUMN_TASK_ID + " = t." + DatabaseHelper.COLUMN_ID +
                 " WHERE t." + DatabaseHelper.COLUMN_FIREBASE_UID_TASK + " = ? " +
-                "   AND toc." + DatabaseHelper.COLUMN_COMPLETED_AT + " >= ? " +
+                "   AND t." + DatabaseHelper.COLUMN_CREATED_AT + " >= ? " +
                 "   AND toc." + DatabaseHelper.COLUMN_STATUS + " IN (?, ?, ?)";
 
         android.database.Cursor cursor = db.rawQuery(query,
