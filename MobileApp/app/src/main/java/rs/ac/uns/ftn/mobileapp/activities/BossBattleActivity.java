@@ -26,13 +26,19 @@ import androidx.appcompat.app.AppCompatActivity;
 
 import com.google.firebase.auth.FirebaseAuth;
 
+import java.util.ArrayList;
+import java.util.List;
+
 import rs.ac.uns.ftn.mobileapp.R;
 import rs.ac.uns.ftn.mobileapp.models.Boss;
 import rs.ac.uns.ftn.mobileapp.models.BossBattle;
 import rs.ac.uns.ftn.mobileapp.models.User;
+import rs.ac.uns.ftn.mobileapp.models.UserEquipment;
 import rs.ac.uns.ftn.mobileapp.repositories.BossRepository;
 import rs.ac.uns.ftn.mobileapp.repositories.FirestoreUserRepository;
 import rs.ac.uns.ftn.mobileapp.services.BossService;
+import rs.ac.uns.ftn.mobileapp.services.BossBattleService;
+import rs.ac.uns.ftn.mobileapp.utils.EquipmentFactory;
 
 /**
  * Activity za Boss Battle prikaz i logiku
@@ -70,6 +76,7 @@ public class BossBattleActivity extends AppCompatActivity implements SensorEvent
 
     // Services & Repositories
     private BossService bossService;
+    private BossBattleService bossBattleService;
     private BossRepository bossRepository;
     private FirestoreUserRepository userRepository;
 
@@ -78,6 +85,7 @@ public class BossBattleActivity extends AppCompatActivity implements SensorEvent
     private BossBattle currentBattle;
     private User currentUser;
     private int bossMaxHP;
+    private List<String> equippedEquipmentIds;
 
     // Shake sensor
     private SensorManager sensorManager;
@@ -96,6 +104,7 @@ public class BossBattleActivity extends AppCompatActivity implements SensorEvent
 
         // Inicijalizuj servise
         bossService = new BossService(this);
+        bossBattleService = new BossBattleService(this);
         bossRepository = new BossRepository();
         userRepository = new FirestoreUserRepository();
 
@@ -105,6 +114,15 @@ public class BossBattleActivity extends AppCompatActivity implements SensorEvent
         // Inicijalizuj shake senzor
         sensorManager = (SensorManager) getSystemService(Context.SENSOR_SERVICE);
         accelerometer = sensorManager.getDefaultSensor(Sensor.TYPE_ACCELEROMETER);
+
+        // Učitaj level i equipped equipment IDs iz Intent-a
+        equippedEquipmentIds = getIntent().getStringArrayListExtra("EQUIPPED_EQUIPMENT_IDS");
+        if (equippedEquipmentIds == null) {
+            equippedEquipmentIds = new ArrayList<>();
+        }
+
+        // Učitaj podatke i pokreni borbu
+        loadBattleData();
 
         // Setup button listeners
         btnStartBattle.setOnClickListener(v -> startBattle());
@@ -170,8 +188,8 @@ public class BossBattleActivity extends AppCompatActivity implements SensorEvent
                         currentBoss = boss;
                         bossMaxHP = boss.getMaxHealthPoints();
 
-                        // Kreiraj BossBattle (in-memory)
-                        currentBattle = bossService.createBossBattle(user, boss);
+                        // Kreiraj BossBattle sa equipped equipment IDs (koristi BossBattleService)
+                        currentBattle = bossBattleService.createBossBattle(user, boss, equippedEquipmentIds);
 
                         // Ažuriraj UI
                         updateUI();

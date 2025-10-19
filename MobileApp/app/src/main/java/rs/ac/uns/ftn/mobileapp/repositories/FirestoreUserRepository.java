@@ -268,4 +268,28 @@ public class FirestoreUserRepository {
                     }
                 });
     }
+
+    /**
+     * Updates user's inventory in Firestore
+     */
+    public void updateInventory(String firebaseUid, java.util.List<rs.ac.uns.ftn.mobileapp.models.UserEquipment> inventory, OnUserUpdatedListener listener) {
+        Map<String, Object> updates = new HashMap<>();
+        updates.put("inventory", inventory);
+
+        db.collection(COLLECTION_USERS)
+                .document(firebaseUid)
+                .update(updates)
+                .addOnSuccessListener(aVoid -> {
+                    Log.d(TAG, "Inventory updated successfully");
+                    if (listener != null) {
+                        listener.onSuccess();
+                    }
+                })
+                .addOnFailureListener(e -> {
+                    Log.e(TAG, "Error updating inventory", e);
+                    if (listener != null) {
+                        listener.onFailure(e);
+                    }
+                });
+    }
 }

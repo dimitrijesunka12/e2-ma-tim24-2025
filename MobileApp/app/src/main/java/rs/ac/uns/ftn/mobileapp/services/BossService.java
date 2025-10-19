@@ -39,65 +39,6 @@ public class BossService {
     }
 
     /**
-     * Računa success rate korisnika za trenutnu etapu
-     *
-     * Etapa = vremenski period između dva nivoa
-     * Gleda se taskove kreirane dok je user bio na prethodnom nivou (user.level - 1)
-     *
-     * Formula:
-     * successRate = DONE taskova sa isIncludedInUserXp=true za etapu / ukupno taskova za etapu
-     *
-     * Ukupno taskova = DONE + NOT_DONE + ACTIVE (ignoriše PAUSED, CANCELED, DELETED)
-     *
-     * @param firebaseUid Firebase UID korisnika
-     * @param currentUserLevel Trenutni user level
-     * @return Success rate kao decimalni broj (0.0 - 1.0)
-     */
-    public double calculateSuccessRate(String firebaseUid, int currentUserLevel) {
-        // Etapa je prethodni nivo (user level - 1)
-        int etapaLevel = currentUserLevel - 1;
-
-        // Za level 1, nema prethodne etape, koristimo default
-        if (etapaLevel < 1) {
-            Log.d(TAG, "User is level 1, no previous etapa. Using default 50% success rate.");
-            return 0.5;
-        }
-
-        // Broj uspešnih taskova (DONE sa isIncludedInUserXp=true) za etapu
-        int successfulTasks = taskOccurrenceRepository.countSuccessfulTasksForEtapa(firebaseUid, etapaLevel);
-
-        // Ukupan broj taskova (DONE + NOT_DONE + ACTIVE) za etapu
-        int totalTasks = taskOccurrenceRepository.countTotalTasksForEtapa(firebaseUid, etapaLevel);
-
-        if (totalTasks == 0) {
-            // Ako nema taskova za tu etapu, daj default 50% šansu
-            Log.d(TAG, String.format("No tasks found for etapa (level %d). Using default 50%% success rate.", etapaLevel));
-            return 0.5;
-        }
-
-        double successRate = (double) successfulTasks / totalTasks;
-        Log.d(TAG, String.format("Success rate for user %s (etapa level %d): %.2f%% (%d/%d)",
-                firebaseUid, etapaLevel, successRate * 100, successfulTasks, totalTasks));
-
-        return successRate;
-    }
-
-    /**
-     * Računa ukupan PP korisnika
-     * Za sada koristi samo base PP (powerPoints iz User modela)
-     *
-     * TODO: Dodati equipment bonuse kada kolega doradi tu logiku
-     *
-     * @param user Korisnik
-     * @return Ukupan PP
-     */
-    public int calculateTotalPP(User user) {
-        int basePP = user.getPowerPoints();
-        Log.d(TAG, String.format("Total PP: %d (base only)", basePP));
-        return basePP;
-    }
-
-    /**
      * Računa nagrade nakon borbe
      *
      * @param bossBattle Trenutna borba
@@ -172,33 +113,6 @@ public class BossService {
 
         // Fallback (ne bi trebalo da se desi)
         return EquipmentFactory.CLOTHING_GLOVES;
-    }
-
-    /**
-     * Kreira novu BossBattle instancu
-     *
-     * @param user Korisnik
-     * @param boss Boss
-     * @return Nova BossBattle instanca
-     */
-    public BossBattle createBossBattle(User user, Boss boss) {
-        String battleId = UUID.randomUUID().toString();
-        double successRate = calculateSuccessRate(user.getFirebaseUid(), user.getLevel());
-        int totalPP = calculateTotalPP(user);
-
-        BossBattle battle = new BossBattle(
-                battleId,
-                user.getFirebaseUid(),
-                boss.getId(),
-                boss.getMaxHealthPoints(),
-                successRate,
-                totalPP
-        );
-
-        Log.d(TAG, String.format("Boss battle created: Level %d, HP: %d, PP: %d, Success Rate: %.2f%%",
-                boss.getLevel(), boss.getMaxHealthPoints(), totalPP, successRate * 100));
-
-        return battle;
     }
 
     /**
