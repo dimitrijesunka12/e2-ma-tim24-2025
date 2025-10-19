@@ -41,8 +41,8 @@ public class BossBattleService {
     public BossBattle createBossBattle(User user, Boss boss, List<String> equippedEquipmentIds) {
         String battleId = UUID.randomUUID().toString();
 
-        // Osnovni success rate iz task completion ratio
-        double baseSuccessRate = calculateSuccessRate(user.getFirebaseUid(), user.getLevel());
+        // Osnovni success rate iz task completion ratio (za trenutnu etapu)
+        double baseSuccessRate = calculateSuccessRate(user);
 
         // Osnovni PP iz user profila + equipment bonusi
         int finalPP = calculateTotalPP(user, equippedEquipmentIds);
@@ -231,43 +231,46 @@ public class BossBattleService {
     /**
      * Računa success rate korisnika za trenutnu etapu
      *
-     * Etapa = vremenski period između dva nivoa
-     * Gleda se taskove kreirane dok je user bio na prethodnom nivou (user.level - 1)
+     * Etapa = vremenski period između dva nivoa (od levelStartTimestamp do sada)
+     * Gleda taskove završene NAKON levelStartTimestamp
      *
      * Formula:
      * successRate = DONE taskova sa isIncludedInUserXp=true za etapu / ukupno taskova za etapu
      *
      * Ukupno taskova = DONE + NOT_DONE + ACTIVE (ignoriše PAUSED, CANCELED, DELETED)
      *
-     * @param firebaseUid Firebase UID korisnika
-     * @param currentUserLevel Trenutni user level
+     * @param user User objekat sa firebaseUid i levelStartTimestamp
      * @return Success rate kao decimalni broj (0.0 - 1.0)
      */
-    public double calculateSuccessRate(String firebaseUid, int currentUserLevel) {
-        // Etapa je prethodni nivo (user level - 1)
-        int etapaLevel = currentUserLevel - 1;
-
+    public double calculateSuccessRate(User user) {
         // Za level 1, nema prethodne etape, koristimo default
-        if (etapaLevel < 1) {
+        if (user.getLevel() == 1) {
             Log.d(TAG, "User is level 1, no previous etapa. Using default 50% success rate.");
             return 0.5;
         }
 
         // Broj uspešnih taskova (DONE sa isIncludedInUserXp=true) za etapu
-        int successfulTasks = taskOccurrenceRepository.countSuccessfulTasksForEtapa(firebaseUid, etapaLevel);
+        int successfulTasks = taskOccurrenceRepository.countSuccessfulTasksForEtapa(
+                user.getFirebaseUid(),
+                user.getLevelStartTimestamp()
+        );
 
         // Ukupan broj taskova (DONE + NOT_DONE + ACTIVE) za etapu
-        int totalTasks = taskOccurrenceRepository.countTotalTasksForEtapa(firebaseUid, etapaLevel);
+        int totalTasks = taskOccurrenceRepository.countTotalTasksForEtapa(
+                user.getFirebaseUid(),
+                user.getLevelStartTimestamp()
+        );
 
         if (totalTasks == 0) {
             // Ako nema taskova za tu etapu, daj default 50% šansu
-            Log.d(TAG, String.format("No tasks found for etapa (level %d). Using default 50%% success rate.", etapaLevel));
+            Log.d(TAG, String.format("No tasks found for etapa (level %d). Using default 50%% success rate.",
+                    user.getLevel()));
             return 0.5;
         }
 
         double successRate = (double) successfulTasks / totalTasks;
-        Log.d(TAG, String.format("Success rate for user %s (etapa level %d): %.2f%% (%d/%d)",
-                firebaseUid, etapaLevel, successRate * 100, successfulTasks, totalTasks));
+        Log.d(TAG, String.format("Success rate for user %s (level %d): %.2f%% (%d/%d)",
+                user.getFirebaseUid(), user.getLevel(), successRate * 100, successfulTasks, totalTasks));
 
         return successRate;
     }
