@@ -21,6 +21,8 @@ import rs.ac.uns.ftn.mobileapp.activities.ProfileActivity;
 import rs.ac.uns.ftn.mobileapp.activities.RegistrationActivity;
 import rs.ac.uns.ftn.mobileapp.activities.ShopActivity;
 import rs.ac.uns.ftn.mobileapp.activities.EquipmentActivationActivity;
+import rs.ac.uns.ftn.mobileapp.activities.FriendsActivity;
+import rs.ac.uns.ftn.mobileapp.services.FriendRequestListenerService;
 
 public class MainActivity extends AppCompatActivity {
 
@@ -30,6 +32,7 @@ public class MainActivity extends AppCompatActivity {
     private Button btnProfile;
     private Button btnShop;
     private Button btnStartBattle;
+    private Button btnFriends;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -51,6 +54,7 @@ public class MainActivity extends AppCompatActivity {
         btnProfile = findViewById(R.id.btn_profile);
         btnShop = findViewById(R.id.btn_shop);
         btnStartBattle = findViewById(R.id.btn_start_battle);
+        btnFriends = findViewById(R.id.btn_friends);
         btnLogout = findViewById(R.id.btn_logout);
 
         // Set click listener to launch RegistrationActivity
@@ -101,11 +105,21 @@ public class MainActivity extends AppCompatActivity {
             startActivity(intent);
         });
 
+        // Set click listener to launch FriendsActivity
+        btnFriends.setOnClickListener(v -> {
+            Intent intent = new Intent(MainActivity.this, FriendsActivity.class);
+            startActivity(intent);
+        });
+
         // Set click listener for logout
         btnLogout.setOnClickListener(v -> logout());
     }
 
     private void logout() {
+        // Stop friend request listener service
+        Intent serviceIntent = new Intent(this, FriendRequestListenerService.class);
+        stopService(serviceIntent);
+
         // Sign out from Firebase
         FirebaseAuth.getInstance().signOut();
 

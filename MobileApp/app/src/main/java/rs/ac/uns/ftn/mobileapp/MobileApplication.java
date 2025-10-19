@@ -12,6 +12,7 @@ import androidx.work.WorkManager;
 
 import java.util.concurrent.TimeUnit;
 
+import rs.ac.uns.ftn.mobileapp.utils.NotificationHelper;
 import rs.ac.uns.ftn.mobileapp.workers.CleanupExpiredUsersWorker;
 
 public class MobileApplication extends Application {
@@ -23,6 +24,9 @@ public class MobileApplication extends Application {
     public void onCreate() {
         super.onCreate();
         Log.d(TAG, "Application started");
+
+        // Initialize notification channels
+        NotificationHelper.createNotificationChannel(this);
 
         // Schedule periodic cleanup work
         scheduleCleanupWork();

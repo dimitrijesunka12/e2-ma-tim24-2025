@@ -27,6 +27,7 @@ import androidx.work.WorkManager;
 import rs.ac.uns.ftn.mobileapp.MainActivity;
 import rs.ac.uns.ftn.mobileapp.R;
 import rs.ac.uns.ftn.mobileapp.repositories.FirestoreUserRepository;
+import rs.ac.uns.ftn.mobileapp.services.FriendRequestListenerService;
 import rs.ac.uns.ftn.mobileapp.workers.CleanupExpiredUsersWorker;
 
 public class LoginActivity extends AppCompatActivity {
@@ -322,6 +323,10 @@ public class LoginActivity extends AppCompatActivity {
     }
 
     private void navigateToMain() {
+        // Start friend request listener service
+        Intent serviceIntent = new Intent(this, FriendRequestListenerService.class);
+        startService(serviceIntent);
+
         Intent intent = new Intent(LoginActivity.this, MainActivity.class);
         intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
         startActivity(intent);
