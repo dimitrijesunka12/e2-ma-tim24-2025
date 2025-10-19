@@ -1,6 +1,7 @@
 package rs.ac.uns.ftn.mobileapp.models;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.LocalTime;
 
 import rs.ac.uns.ftn.mobileapp.enums.TaskDifficulty;
@@ -17,6 +18,7 @@ public abstract class Task {
     protected TaskImportance importance;
     protected int totalXP;
     protected LocalTime executionTime;
+    protected LocalDateTime createdAt;
 
     public Task(String name, int categoryId, String firebaseUid, String description,
                 TaskDifficulty difficulty, TaskImportance importance,
@@ -29,6 +31,7 @@ public abstract class Task {
         this.importance = importance;
         this.totalXP = difficulty.getXp() + importance.getXp();
         this.executionTime = executionTime;
+        this.createdAt = LocalDateTime.now();  // Automatically set to current time
     }
 
     public String getFirebaseUid() {
@@ -101,5 +104,13 @@ public abstract class Task {
 
     public void setExecutionTime(LocalTime executionTime) {
         this.executionTime = executionTime;
+    }
+
+    public LocalDateTime getCreatedAt() {
+        return createdAt;
+    }
+
+    public void setCreatedAt(LocalDateTime createdAt) {
+        this.createdAt = createdAt;
     }
 }
