@@ -225,7 +225,7 @@ public class LoginActivity extends AppCompatActivity {
     private void showAccountExpiredDialog(FirebaseUser firebaseUser) {
         new AlertDialog.Builder(this)
                 .setTitle("Nalog istekao")
-                .setMessage("Tvoj nalog nije verifikovan u roku od 5 minuta i automatski je obrisan.\n\n" +
+                .setMessage("Tvoj nalog nije verifikovan u roku od 1 minut i automatski je obrisan.\n\n" +
                         "Moraćeš ponovo da se registruješ.")
                 .setPositiveButton("U redu", (dialog, which) -> {
                     // Delete from Firestore and Firebase Auth

@@ -143,10 +143,10 @@ public class FirestoreUserRepository {
 
     public void deleteUnverifiedExpiredUsers() {
         long currentTime = System.currentTimeMillis();
-        long twentyFourHoursAgo = currentTime - (24 * 60 * 60 * 1000);
+        long oneMinuteAgo = currentTime - (1 * 60 * 1000);
 
         db.collection(COLLECTION_USERS)
-                .whereLessThan("registrationTimestamp", twentyFourHoursAgo)
+                .whereLessThan("registrationTimestamp", oneMinuteAgo)
                 .whereEqualTo("emailVerified", false)
                 .get()
                 .addOnSuccessListener(queryDocumentSnapshots -> {

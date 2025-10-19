@@ -315,7 +315,7 @@ public class RegistrationActivity extends AppCompatActivity {
                 .setTitle("Verifikuj svoj email")
                 .setMessage("Verifikacioni link je poslat na:\n" + email + "\n\n" +
                         "Molimo proveri svoj email i klikni na link za aktivaciju naloga.\n\n" +
-                        "VAŽNO: Link ističe za 24h. Ako ne aktiviraš nalog u tom periodu, moraćeš ponovo da se registruješ.")
+                        "VAŽNO: Link ističe za 1 minut. Ako ne aktiviraš nalog u tom periodu, moraćeš ponovo da se registruješ.")
                 .setPositiveButton("U redu", (dialog, which) -> {
                     // Sign out user until they verify email
                     firebaseAuth.signOut();

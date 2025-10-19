@@ -34,14 +34,14 @@ public class CleanupExpiredUsersWorker extends Worker {
 
         try {
             long currentTime = System.currentTimeMillis();
-            long fiveMinutesAgo = currentTime - (5 * 60 * 1000); // 5 minutes in milliseconds
+            long oneMinuteAgo = currentTime - (1 * 60 * 1000); // 1 minute in milliseconds
 
             CountDownLatch latch = new CountDownLatch(1);
             AtomicInteger deletedCount = new AtomicInteger(0);
 
             // Query expired unverified users
             db.collection("users")
-                    .whereLessThan("registrationTimestamp", fiveMinutesAgo)
+                    .whereLessThan("registrationTimestamp", oneMinuteAgo)
                     .whereEqualTo("emailVerified", false)
                     .get()
                     .addOnSuccessListener(queryDocumentSnapshots -> {

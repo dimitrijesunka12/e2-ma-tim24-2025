@@ -137,8 +137,8 @@ public class User {
         }
         long currentTime = System.currentTimeMillis();
         long timeDifference = currentTime - registrationTimestamp;
-        long fiveMinutesInMillis = 5 * 60 * 1000; // 5 minutes in milliseconds
-        return timeDifference > fiveMinutesInMillis;
+        long oneMinuteInMillis = 1 * 60 * 1000; // 1 minute in milliseconds
+        return timeDifference > oneMinuteInMillis;
     }
 
     // Profile getters and setters
