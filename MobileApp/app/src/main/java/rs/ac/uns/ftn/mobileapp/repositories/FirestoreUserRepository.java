@@ -51,6 +51,7 @@ public class FirestoreUserRepository {
 
         // Profile fields
         userData.put("level", user.getLevel());
+        userData.put("levelStartTimestamp", user.getLevelStartTimestamp());
         userData.put("title", user.getTitle());
         userData.put("powerPoints", user.getPowerPoints());
         userData.put("experiencePoints", user.getExperiencePoints());
@@ -118,6 +119,7 @@ public class FirestoreUserRepository {
     public void updateUser(User user, OnUserUpdatedListener listener) {
         Map<String, Object> userData = new HashMap<>();
         userData.put("level", user.getLevel());
+        userData.put("levelStartTimestamp", user.getLevelStartTimestamp());
         userData.put("title", user.getTitle());
         userData.put("powerPoints", user.getPowerPoints());
         userData.put("experiencePoints", user.getExperiencePoints());
@@ -167,6 +169,7 @@ public class FirestoreUserRepository {
 
         // Profile fields with default values if not present (for existing users)
         user.setLevel(doc.contains("level") ? doc.getLong("level").intValue() : 1);
+        user.setLevelStartTimestamp(doc.contains("levelStartTimestamp") ? doc.getLong("levelStartTimestamp") : user.getRegistrationTimestamp());
         user.setTitle(doc.contains("title") ? doc.getString("title") : "Početnik");
         user.setPowerPoints(doc.contains("powerPoints") ? doc.getLong("powerPoints").intValue() : 0);
         user.setExperiencePoints(doc.contains("experiencePoints") ? doc.getLong("experiencePoints").intValue() : 0);

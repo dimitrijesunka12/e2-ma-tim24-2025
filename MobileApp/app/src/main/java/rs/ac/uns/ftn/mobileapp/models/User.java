@@ -16,6 +16,7 @@ public class User {
 
     // Profile fields
     private int level; // Trenutni nivo korisnika
+    private Long levelStartTimestamp; // Timestamp kada je user postao trenutni nivo (za etapu)
     private String title; // Titula korisnika (npr. "Novak", "Ratnik")
     private int powerPoints; // PP - snaga (privatno)
     private int experiencePoints; // XP - iskustvo (javno)
@@ -58,11 +59,12 @@ public class User {
 
     private void initializeProfileDefaults() {
         this.level = 1;
+        this.levelStartTimestamp = this.registrationTimestamp; // Level 1 = datum registracije
         this.title = "Početnik";
         this.powerPoints = 0; // Dobija se tek nakon prelaska na nivo 2
         this.experiencePoints = 0;
         this.currentLevelXp = 0;
-        this.xpRequiredForNextLevel = 200; // Prvi nivo zahteva 200 XP
+        this.xpRequiredForNextLevel = 50; // Prvi nivo zahteva 200 XP
         this.coins = 0;
         this.badgeCount = 0;
         this.inventory = new ArrayList<>();
@@ -146,6 +148,14 @@ public class User {
 
     public void setLevel(int level) {
         this.level = level;
+    }
+
+    public Long getLevelStartTimestamp() {
+        return levelStartTimestamp;
+    }
+
+    public void setLevelStartTimestamp(Long levelStartTimestamp) {
+        this.levelStartTimestamp = levelStartTimestamp;
     }
 
     public String getTitle() {

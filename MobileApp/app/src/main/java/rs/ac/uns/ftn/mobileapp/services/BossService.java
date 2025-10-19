@@ -153,23 +153,25 @@ public class BossService {
     /**
      * Priprema bossa za borbu nakon level-up
      * Logika:
-     * - Ako je boss.isDefeated == true → update bossa na user.level i postavi isDefeated = false
+     * - Ako je boss.isDefeated == true → update bossa na boss.level + 1 (ne user.level!)
      * - Ako je boss.isDefeated == false → user mora da se bori sa istim bossom
+     *
+     * Boss level raste nezavisno od user level-a, jedan po jedan!
      *
      * @param user Trenutni user
      * @param listener Callback
      */
     public void prepareBossForBattle(User user, OnBossPreparedListener listener) {
         String userId = user.getFirebaseUid();
-        int userLevel = user.getLevel();
 
         // Dohvati trenutnog bossa
         bossRepository.getCurrentBoss(userId, new BossRepository.OnBossFetchedListener() {
             @Override
             public void onSuccess(Boss boss) {
                 if (boss.isDefeated()) {
-                    // Boss je pobeđen, update na novi level
-                    bossRepository.updateBossToNewLevel(boss, userLevel, new BossRepository.OnBossUpdatedListener() {
+                    // Boss je pobeđen, update na sledeći boss level (boss.level + 1)
+                    int nextBossLevel = boss.getLevel() + 1;
+                    bossRepository.updateBossToNewLevel(boss, nextBossLevel, new BossRepository.OnBossUpdatedListener() {
                         @Override
                         public void onSuccess() {
                             // Dohvati ažuriranog bossa

@@ -313,8 +313,15 @@ public class TaskOccurrenceDetailActivity extends AppCompatActivity {
                                 String message = "Task marked as done! +" + xpAwarded + " XP";
                                 if (leveledUp) {
                                     message += " 🎉 LEVEL UP!";
+                                    // Pokreni Boss Battle preko Equipment Activation Activity
+                                    Toast.makeText(TaskOccurrenceDetailActivity.this, message + "\nPrepare for Boss Battle!", Toast.LENGTH_LONG).show();
+
+                                    // Pokreni EquipmentActivationActivity za pripremu boss battle-a
+                                    Intent intent = new Intent(TaskOccurrenceDetailActivity.this, EquipmentActivationActivity.class);
+                                    startActivity(intent);
+                                } else {
+                                    Toast.makeText(TaskOccurrenceDetailActivity.this, message, Toast.LENGTH_LONG).show();
                                 }
-                                Toast.makeText(TaskOccurrenceDetailActivity.this, message, Toast.LENGTH_LONG).show();
                                 displayOccurrenceDetails(); // Refresh display
                             }
 
