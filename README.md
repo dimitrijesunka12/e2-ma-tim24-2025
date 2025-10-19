@@ -1,3 +1,5 @@
+# All code of this project is on branch -> new-main
+
 # Mobile App - Project Structure
 
 This is an Android mobile application for task management with gamification (XP system).
