@@ -64,6 +64,7 @@ public class TaskRepository {
         values.put(DatabaseHelper.COLUMN_IMPORTANCE, task.getImportance().name());
         values.put(DatabaseHelper.COLUMN_TOTAL_XP, task.getTotalXP());
         values.put(DatabaseHelper.COLUMN_EXECUTION_TIME, task.getExecutionTime().toString());
+        values.put(DatabaseHelper.COLUMN_CREATED_AT, task.getCreatedAt().toString());
 
         return values;
     }
@@ -190,6 +191,7 @@ public class TaskRepository {
         TaskImportance importance = TaskImportance.valueOf(cursor.getString(cursor.getColumnIndexOrThrow(DatabaseHelper.COLUMN_IMPORTANCE)));
         LocalTime executionTime = LocalTime.parse(cursor.getString(cursor.getColumnIndexOrThrow(DatabaseHelper.COLUMN_EXECUTION_TIME)));
         String taskType = cursor.getString(cursor.getColumnIndexOrThrow(DatabaseHelper.COLUMN_TASK_TYPE));
+        java.time.LocalDateTime createdAt = java.time.LocalDateTime.parse(cursor.getString(cursor.getColumnIndexOrThrow(DatabaseHelper.COLUMN_CREATED_AT)));
 
         Task task;
 
@@ -208,6 +210,7 @@ public class TaskRepository {
         }
 
         task.setId(id);
+        task.setCreatedAt(createdAt);
 
         return task;
     }
