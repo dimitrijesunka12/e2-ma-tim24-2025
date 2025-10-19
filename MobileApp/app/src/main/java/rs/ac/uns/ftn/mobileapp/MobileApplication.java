@@ -6,6 +6,7 @@ import android.util.Log;
 import androidx.work.Constraints;
 import androidx.work.ExistingPeriodicWorkPolicy;
 import androidx.work.NetworkType;
+import androidx.work.OneTimeWorkRequest;
 import androidx.work.PeriodicWorkRequest;
 import androidx.work.WorkManager;
 
@@ -25,6 +26,9 @@ public class MobileApplication extends Application {
 
         // Schedule periodic cleanup work
         scheduleCleanupWork();
+
+        // Schedule one-time cleanup work for testing (runs 2 minutes after app starts)
+        scheduleOneTimeCleanupWork();
     }
 
     private void scheduleCleanupWork() {
@@ -50,5 +54,23 @@ public class MobileApplication extends Application {
         );
 
         Log.d(TAG, "Cleanup work scheduled - runs every 24 hours");
+    }
+
+    private void scheduleOneTimeCleanupWork() {
+        // Constraints: requires internet connection
+        Constraints constraints = new Constraints.Builder()
+                .setRequiredNetworkType(NetworkType.CONNECTED)
+                .build();
+
+        // One-time work request - runs 2 minutes after app starts
+        OneTimeWorkRequest oneTimeCleanupWork = new OneTimeWorkRequest.Builder(CleanupExpiredUsersWorker.class)
+                .setInitialDelay(2, TimeUnit.MINUTES)
+                .setConstraints(constraints)
+                .build();
+
+        // Enqueue the one-time work
+        WorkManager.getInstance(this).enqueue(oneTimeCleanupWork);
+
+        Log.d(TAG, "One-time cleanup work scheduled - runs 2 minutes after app start");
     }
 }
