@@ -448,4 +448,31 @@ public class FirestoreUserRepository {
                     listener.onFailure(e);
                 });
     }
+
+    /**
+     * Updates user's inventory, coins and special missions badge in Firestore
+     * Used for distributing special mission rewards
+     */
+    public void updateUserInventoryCoinsAndBadge(String firebaseUid, java.util.List<rs.ac.uns.ftn.mobileapp.models.UserEquipment> inventory, int coins, Integer completedSpecialMissions, OnUserUpdatedListener listener) {
+        Map<String, Object> updates = new HashMap<>();
+        updates.put("inventory", inventory);
+        updates.put("coins", coins);
+        updates.put("completedSpecialMissions", completedSpecialMissions);
+
+        db.collection(COLLECTION_USERS)
+                .document(firebaseUid)
+                .update(updates)
+                .addOnSuccessListener(aVoid -> {
+                    Log.d(TAG, "User inventory, coins and badge updated - Coins: " + coins + ", Badge: " + completedSpecialMissions);
+                    if (listener != null) {
+                        listener.onSuccess();
+                    }
+                })
+                .addOnFailureListener(e -> {
+                    Log.e(TAG, "Error updating user inventory, coins and badge", e);
+                    if (listener != null) {
+                        listener.onFailure(e);
+                    }
+                });
+    }
 }

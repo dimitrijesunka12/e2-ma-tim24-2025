@@ -6,6 +6,7 @@ import java.time.LocalDate;
 import java.util.List;
 
 import rs.ac.uns.ftn.mobileapp.enums.TaskStatus;
+import rs.ac.uns.ftn.mobileapp.models.AllianceMission;
 import rs.ac.uns.ftn.mobileapp.models.OneTimeTask;
 import rs.ac.uns.ftn.mobileapp.models.RepeatingTask;
 import rs.ac.uns.ftn.mobileapp.models.Task;
@@ -23,11 +24,13 @@ public class TaskService {
     private TaskRepository taskRepository;
     private TaskOccurrenceRepository occurrenceRepository;
     private FirestoreUserRepository firestoreUserRepository;
+    private AllianceMissionService allianceMissionService;
 
     public TaskService(Context context) {
         this.taskRepository = new TaskRepository(context);
         this.occurrenceRepository = new TaskOccurrenceRepository(context);
         this.firestoreUserRepository = new FirestoreUserRepository();
+        this.allianceMissionService = new AllianceMissionService();
     }
 
     /**
@@ -162,15 +165,6 @@ public class TaskService {
     }
 
     /**
-     * Delete a task (uses today as the reference date)
-     * @param id Task ID to delete
-     * @return Number of rows affected, or -1 if cannot delete (protected status)
-     */
-    public int deleteTask(int id) {
-        return deleteTask(id, LocalDate.now());
-    }
-
-    /**
      * Delete a task from a specific date onwards
      *
      * Rules for ONE-TIME tasks:
@@ -236,14 +230,6 @@ public class TaskService {
     }
 
     /**
-     * Get all tasks
-     * @return List of all tasks
-     */
-    public List<Task> getAllTasks() {
-        return taskRepository.getAll();
-    }
-
-    /**
      * Get task by ID
      * @param id Task ID
      * @return Task or null if not found
@@ -259,15 +245,6 @@ public class TaskService {
      */
     public List<Task> getTasksByUserId(String userId) {
         return taskRepository.getByFirebaseUid(userId);
-    }
-
-    /**
-     * Get all tasks in a specific category
-     * @param categoryId Category ID
-     * @return List of tasks in the category
-     */
-    public List<Task> getTasksByCategoryId(int categoryId) {
-        return taskRepository.getByCategoryId(categoryId);
     }
 
     /**
@@ -293,6 +270,9 @@ public class TaskService {
         if (result > 0 && status == TaskStatus.DONE) {
             // If successfully marked as DONE, update user's task streak
             updateUserTaskStreak(firebaseUid);
+
+            // Track for special mission (if user is in alliance with active mission)
+            trackTaskCompletionForSpecialMission(occurrenceId, firebaseUid);
         }
 
         return result;
@@ -333,6 +313,73 @@ public class TaskService {
             @Override
             public void onFailure(Exception e) {
                 android.util.Log.e("TaskService", "Failed to fetch user for streak update", e);
+            }
+        });
+    }
+
+    /**
+     * Tracks task completion for special alliance mission (if active)
+     * @param occurrenceId Occurrence ID
+     * @param firebaseUid User's Firebase UID
+     */
+    private void trackTaskCompletionForSpecialMission(int occurrenceId, String firebaseUid) {
+        // Get task info from occurrence
+        TaskOccurrence occurrence = occurrenceRepository.getById(occurrenceId);
+        if (occurrence == null) return;
+
+        Task task = taskRepository.getById(occurrence.getTaskId());
+        if (task == null) return;
+
+        // Fetch user to get alliance info
+        firestoreUserRepository.getUserByFirebaseUid(firebaseUid, new FirestoreUserRepository.OnUserFetchedListener() {
+            @Override
+            public void onSuccess(User user) {
+                if (user.getAllianceId() == null || user.getAllianceId().isEmpty()) {
+                    // User not in alliance, skip
+                    return;
+                }
+
+                // Check if alliance has active mission
+                allianceMissionService.getActiveMission(user.getAllianceId(), new AllianceMissionService.OnMissionFetchedListener() {
+                    @Override
+                    public void onSuccess(AllianceMission mission) {
+                        if (mission == null || !mission.isActive()) {
+                            // No active mission, skip
+                            return;
+                        }
+
+                        // Track task completion
+                        allianceMissionService.trackTaskCompleted(
+                                firebaseUid,
+                                mission.getFirebaseUid(),
+                                task.getDifficulty(),
+                                task.getImportance(),
+                                new AllianceMissionService.OnProgressUpdatedListener() {
+                                    @Override
+                                    public void onSuccess(int damageDealt) {
+                                        if (damageDealt > 0) {
+                                            android.util.Log.d("TaskService", "Special mission: Task completion dealt " + damageDealt + " damage");
+                                        }
+                                    }
+
+                                    @Override
+                                    public void onFailure(Exception e) {
+                                        android.util.Log.e("TaskService", "Failed to track task for special mission", e);
+                                    }
+                                }
+                        );
+                    }
+
+                    @Override
+                    public void onFailure(Exception e) {
+                        android.util.Log.e("TaskService", "Failed to check for active mission", e);
+                    }
+                });
+            }
+
+            @Override
+            public void onFailure(Exception e) {
+                android.util.Log.e("TaskService", "Failed to fetch user for mission tracking", e);
             }
         });
     }

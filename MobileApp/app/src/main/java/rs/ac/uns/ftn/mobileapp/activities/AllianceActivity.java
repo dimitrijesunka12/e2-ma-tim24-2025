@@ -22,9 +22,11 @@ import java.util.List;
 import rs.ac.uns.ftn.mobileapp.R;
 import rs.ac.uns.ftn.mobileapp.adapters.AllianceMemberAdapter;
 import rs.ac.uns.ftn.mobileapp.models.Alliance;
+import rs.ac.uns.ftn.mobileapp.models.AllianceMission;
 import rs.ac.uns.ftn.mobileapp.models.User;
 import rs.ac.uns.ftn.mobileapp.repositories.AllianceRepository;
 import rs.ac.uns.ftn.mobileapp.repositories.FirestoreUserRepository;
+import rs.ac.uns.ftn.mobileapp.services.AllianceMissionService;
 
 public class AllianceActivity extends AppCompatActivity {
 
@@ -34,9 +36,11 @@ public class AllianceActivity extends AppCompatActivity {
     private RecyclerView rvMembers;
     private ProgressBar progressBar;
     private Button btnInviteMembers, btnDeleteAlliance, btnLeaveAlliance, btnMessages;
+    private Button btnStartSpecialMission, btnViewMissionProgress;
 
     private AllianceRepository allianceRepository;
     private FirestoreUserRepository userRepository;
+    private AllianceMissionService missionService;
     private AllianceMemberAdapter memberAdapter;
 
     private String currentUserId;
@@ -49,9 +53,10 @@ public class AllianceActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_alliance);
 
-        // Initialize repositories
+        // Initialize repositories and services
         allianceRepository = new AllianceRepository();
         userRepository = new FirestoreUserRepository();
+        missionService = new AllianceMissionService(this);
 
         // Get current user
         FirebaseUser firebaseUser = FirebaseAuth.getInstance().getCurrentUser();
@@ -77,6 +82,8 @@ public class AllianceActivity extends AppCompatActivity {
         btnDeleteAlliance = findViewById(R.id.btn_delete_alliance);
         btnLeaveAlliance = findViewById(R.id.btn_leave_alliance);
         btnMessages = findViewById(R.id.btn_messages);
+        btnStartSpecialMission = findViewById(R.id.btn_start_special_mission);
+        btnViewMissionProgress = findViewById(R.id.btn_view_mission_progress);
 
         btnInviteMembers.setOnClickListener(v -> {
             if (alliance != null) {
@@ -108,6 +115,25 @@ public class AllianceActivity extends AppCompatActivity {
         btnMessages.setOnClickListener(v -> {
             if (alliance != null) {
                 Intent intent = new Intent(AllianceActivity.this, AllianceMessagesActivity.class);
+                intent.putExtra("ALLIANCE_ID", alliance.getFirebaseUid());
+                intent.putExtra("ALLIANCE_NAME", alliance.getName());
+                startActivity(intent);
+            } else {
+                Toast.makeText(this, "Savez još nije učitan", Toast.LENGTH_SHORT).show();
+            }
+        });
+
+        btnStartSpecialMission.setOnClickListener(v -> {
+            if (alliance != null) {
+                showStartMissionConfirmation();
+            } else {
+                Toast.makeText(this, "Savez još nije učitan", Toast.LENGTH_SHORT).show();
+            }
+        });
+
+        btnViewMissionProgress.setOnClickListener(v -> {
+            if (alliance != null) {
+                Intent intent = new Intent(AllianceActivity.this, AllianceMissionProgressActivity.class);
                 intent.putExtra("ALLIANCE_ID", alliance.getFirebaseUid());
                 intent.putExtra("ALLIANCE_NAME", alliance.getName());
                 startActivity(intent);
@@ -175,19 +201,36 @@ public class AllianceActivity extends AppCompatActivity {
 
         tvAllianceName.setText(alliance.getName());
 
-        // Show buttons based on user role
+        // Show buttons based on user role and mission status
         if (alliance.isLeader(currentUserId)) {
-            // Leader: show invite, delete, and messages buttons
+            // Leader: show invite, delete, messages, and mission buttons
             btnInviteMembers.setVisibility(View.VISIBLE);
             btnDeleteAlliance.setVisibility(View.VISIBLE);
             btnLeaveAlliance.setVisibility(View.GONE);
             btnMessages.setVisibility(View.VISIBLE);
+
+            // Show start mission button only if no mission is active
+            if (!alliance.isMissionActive()) {
+                btnStartSpecialMission.setVisibility(View.VISIBLE);
+                btnViewMissionProgress.setVisibility(View.GONE);
+            } else {
+                btnStartSpecialMission.setVisibility(View.GONE);
+                btnViewMissionProgress.setVisibility(View.VISIBLE);
+            }
         } else {
-            // Regular member: show leave and messages buttons
+            // Regular member: show leave, messages, and view progress buttons
             btnInviteMembers.setVisibility(View.GONE);
             btnDeleteAlliance.setVisibility(View.GONE);
             btnLeaveAlliance.setVisibility(View.VISIBLE);
             btnMessages.setVisibility(View.VISIBLE);
+            btnStartSpecialMission.setVisibility(View.GONE);
+
+            // Show view progress only if mission is active
+            if (alliance.isMissionActive()) {
+                btnViewMissionProgress.setVisibility(View.VISIBLE);
+            } else {
+                btnViewMissionProgress.setVisibility(View.GONE);
+            }
         }
     }
 
@@ -347,6 +390,68 @@ public class AllianceActivity extends AppCompatActivity {
                 Log.e(TAG, "Error leaving alliance", e);
                 showLoading(false);
                 Toast.makeText(AllianceActivity.this, "Greška pri napuštanju saveza: " + e.getMessage(), Toast.LENGTH_LONG).show();
+            }
+        });
+    }
+
+    private void showStartMissionConfirmation() {
+        // Show confirmation dialog
+        new androidx.appcompat.app.AlertDialog.Builder(this)
+                .setTitle("Pokretanje Specijalne Misije")
+                .setMessage("Da li ste sigurni da želite da pokrenete specijalnu misiju?\n\n" +
+                        "• Misija traje 2 nedelje\n" +
+                        "• Boss HP: " + (100 * alliance.getMemberCount()) + " (100 x " + alliance.getMemberCount() + " članova)\n" +
+                        "• Svi članovi će automatski učestvovati\n" +
+                        "• Misija ne može biti prekinuta")
+                .setPositiveButton("Da, pokreni", (dialog, which) -> startSpecialMission())
+                .setNegativeButton("Otkaži", null)
+                .show();
+    }
+
+    private void startSpecialMission() {
+        showLoading(true);
+
+        String allianceId = alliance.getFirebaseUid();
+        int memberCount = alliance.getMemberCount();
+        List<String> memberIds = alliance.getMemberIds();
+
+        missionService.startSpecialMission(allianceId, memberCount, memberIds, new AllianceMissionService.OnMissionStartedListener() {
+            @Override
+            public void onSuccess(AllianceMission mission) {
+                Log.d(TAG, "Special mission started successfully");
+
+                // Update alliance isMissionActive flag
+                allianceRepository.updateMissionStatus(allianceId, true, new AllianceRepository.OnAllianceUpdatedListener() {
+                    @Override
+                    public void onSuccess() {
+                        alliance.setMissionActive(true);
+                        showLoading(false);
+                        Toast.makeText(AllianceActivity.this,
+                                "Specijalna misija je pokrenuta!\nBoss HP: " + mission.getBossMaxHP(),
+                                Toast.LENGTH_LONG).show();
+
+                        // Refresh display to show new buttons
+                        displayAlliance();
+                    }
+
+                    @Override
+                    public void onFailure(Exception e) {
+                        Log.e(TAG, "Error updating alliance mission status", e);
+                        showLoading(false);
+                        Toast.makeText(AllianceActivity.this,
+                                "Misija je pokrenuta ali greška pri ažuriranju saveza",
+                                Toast.LENGTH_LONG).show();
+                    }
+                });
+            }
+
+            @Override
+            public void onFailure(Exception e) {
+                Log.e(TAG, "Error starting special mission", e);
+                showLoading(false);
+                Toast.makeText(AllianceActivity.this,
+                        "Greška pri pokretanju misije: " + e.getMessage(),
+                        Toast.LENGTH_LONG).show();
             }
         });
     }

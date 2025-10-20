@@ -252,7 +252,7 @@ public class EquipmentFactory {
         // Za slučaj kada boss nije kreiran (user level 1) ili je boss level 1
         // koristimo fiksnu vrednost od 200
         int baseReward;
-        if (bossLevel == null || bossLevel == 1) {
+        if (bossLevel == null || bossLevel == 0 || bossLevel == 1) {
             baseReward = 200;
         } else {
             // Cena se računa na osnovu nagrade od prethodnog boss-a

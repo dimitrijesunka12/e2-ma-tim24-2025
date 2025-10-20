@@ -81,6 +81,9 @@
             android:exported="false"
             android:screenOrientation="portrait" />
         <activity
+            android:name=".activities.TestAllianceMissionActivity"
+            android:exported="false" />
+        <activity
             android:name=".activities.FriendsActivity"
             android:exported="false" />
         <activity
@@ -104,6 +107,9 @@
             android:exported="false" />
         <activity
             android:name=".activities.AllianceMessagesActivity"
+            android:exported="false" />
+        <activity
+            android:name=".activities.AllianceMissionProgressActivity"
             android:exported="false" />
 
         <!-- Friend Request Listener Service -->

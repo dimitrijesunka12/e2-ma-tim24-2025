@@ -23,10 +23,12 @@ import java.util.List;
 
 import rs.ac.uns.ftn.mobileapp.R;
 import rs.ac.uns.ftn.mobileapp.adapters.AllianceMessageAdapter;
+import rs.ac.uns.ftn.mobileapp.models.AllianceMission;
 import rs.ac.uns.ftn.mobileapp.models.AllianceMessage;
 import rs.ac.uns.ftn.mobileapp.models.User;
 import rs.ac.uns.ftn.mobileapp.repositories.AllianceMessageRepository;
 import rs.ac.uns.ftn.mobileapp.repositories.FirestoreUserRepository;
+import rs.ac.uns.ftn.mobileapp.services.AllianceMissionService;
 
 public class AllianceMessagesActivity extends AppCompatActivity {
 
@@ -44,6 +46,7 @@ public class AllianceMessagesActivity extends AppCompatActivity {
 
     private AllianceMessageRepository messageRepository;
     private FirestoreUserRepository userRepository;
+    private AllianceMissionService missionService;
 
     private String currentUserId;
     private User currentUser;
@@ -65,9 +68,10 @@ public class AllianceMessagesActivity extends AppCompatActivity {
             return;
         }
 
-        // Initialize repositories
+        // Initialize repositories and services
         messageRepository = new AllianceMessageRepository();
         userRepository = new FirestoreUserRepository();
+        missionService = new AllianceMissionService();
 
         // Get current user
         FirebaseUser firebaseUser = FirebaseAuth.getInstance().getCurrentUser();
@@ -203,6 +207,9 @@ public class AllianceMessagesActivity extends AppCompatActivity {
                 etMessage.setText("");
                 btnSend.setEnabled(false);
 
+                // Track message for special mission (if active)
+                trackAllianceMessageForSpecialMission();
+
                 // Note: The message will be added to the list automatically
                 // through the real-time listener (listenToMessages)
             }
@@ -212,6 +219,51 @@ public class AllianceMessagesActivity extends AppCompatActivity {
                 Log.e(TAG, "Error sending message", e);
                 Toast.makeText(AllianceMessagesActivity.this, "Greška pri slanju poruke", Toast.LENGTH_SHORT).show();
                 btnSend.setEnabled(true);
+            }
+        });
+    }
+
+    /**
+     * Prati slanje poruke u savezu za specijalnu misiju (4 HP po danu)
+     */
+    private void trackAllianceMessageForSpecialMission() {
+        if (currentUser == null || currentUser.getAllianceId() == null || currentUser.getAllianceId().isEmpty()) {
+            // Korisnik nije u savezu, preskoči
+            return;
+        }
+
+        // Proveri da li savez ima aktivnu specijalnu misiju
+        missionService.getActiveMission(currentUser.getAllianceId(), new AllianceMissionService.OnMissionFetchedListener() {
+            @Override
+            public void onSuccess(AllianceMission mission) {
+                if (mission == null || !mission.isActive()) {
+                    // Nema aktivne misije, preskoči
+                    return;
+                }
+
+                // Registruj poruku za specijalnu misiju (trackuje se po danu)
+                missionService.trackAllianceMessage(
+                        currentUserId,
+                        mission.getFirebaseUid(),
+                        new AllianceMissionService.OnProgressUpdatedListener() {
+                            @Override
+                            public void onSuccess(int damageDealt) {
+                                if (damageDealt > 0) {
+                                    Log.d(TAG, "Special mission: Alliance message dealt " + damageDealt + " damage");
+                                }
+                            }
+
+                            @Override
+                            public void onFailure(Exception e) {
+                                Log.e(TAG, "Failed to track alliance message for special mission", e);
+                            }
+                        }
+                );
+            }
+
+            @Override
+            public void onFailure(Exception e) {
+                Log.e(TAG, "Failed to check for active mission", e);
             }
         });
     }
