@@ -6,7 +6,7 @@
     android:orientation="vertical"
     android:padding="16dp">
 
-    <!-- Header with QR Button -->
+    <!-- Header with QR Button and Create Alliance Button -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
@@ -22,6 +22,15 @@
             android:text="Prijatelji"
             android:textSize="24sp"
             android:textStyle="bold" />
+
+        <Button
+            android:id="@+id/btn_create_alliance"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Savez"
+            android:textSize="12sp"
+            android:backgroundTint="@android:color/holo_green_dark"
+            android:layout_marginEnd="8dp" />
 
         <Button
             android:id="@+id/btn_scan_qr"

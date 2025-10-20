@@ -47,6 +47,7 @@ public class FriendsActivity extends AppCompatActivity {
     private ProgressBar progressBar;
     private View layoutSearchResults;
     private Button btnScanQR;
+    private Button btnCreateAlliance;
 
     // Adapters
     private UserAdapter searchAdapter;
@@ -131,10 +132,17 @@ public class FriendsActivity extends AppCompatActivity {
         progressBar = findViewById(R.id.progress_bar);
         layoutSearchResults = findViewById(R.id.layout_search_results);
         btnScanQR = findViewById(R.id.btn_scan_qr);
+        btnCreateAlliance = findViewById(R.id.btn_create_alliance);
 
         // Set QR scanner button listener
         btnScanQR.setOnClickListener(v -> {
             Intent intent = new Intent(FriendsActivity.this, QRScannerActivity.class);
+            startActivity(intent);
+        });
+
+        // Set Create Alliance button listener
+        btnCreateAlliance.setOnClickListener(v -> {
+            Intent intent = new Intent(FriendsActivity.this, CreateAllianceActivity.class);
             startActivity(intent);
         });
     }
