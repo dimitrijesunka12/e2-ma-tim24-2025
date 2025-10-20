@@ -249,15 +249,20 @@ public class AllianceMissionService {
      * Hard kategorija (max 6): Težak/Veoma težak (4 HP)
      */
     public void trackTaskCompleted(String userId, String missionId, TaskDifficulty difficulty, TaskImportance importance, OnProgressUpdatedListener listener) {
-        boolean isHardTask = (difficulty == TaskDifficulty.HARD || difficulty == TaskDifficulty.VERY_HARD);
-        boolean isEasyOrNormal = (difficulty == TaskDifficulty.EASY || difficulty == TaskDifficulty.NORMAL);
+        // Težak zadatak = HARD/EXTREMELY_HARD difficulty ILI EXTREMLY_IMPORTANT/SPECIAL importance
+        boolean isHardTask = (difficulty == TaskDifficulty.HARD ||
+                             difficulty == TaskDifficulty.EXTREMELY_HARD ||
+                             importance == TaskImportance.EXTREMLY_IMPORTANT ||
+                             importance == TaskImportance.SPECIAL);
 
         if (isHardTask) {
-            // Težak ili veoma težak zadatak
+            // Težak zadatak (max 6) - 4 HP
             updateContributionAndDealDamage(userId, missionId, contribution -> contribution.addHardTask(), listener);
         } else {
-            // Laki zadaci
-            updateContributionAndDealDamage(userId, missionId, contribution -> contribution.addEasyTask(isEasyOrNormal), listener);
+            // Laki zadaci (max 10) - 1 HP ili 2 HP
+            // Računa se kao 2 puta (2 HP) samo ako je EASY **I** NORMAL
+            boolean isEasyAndNormal = (difficulty == TaskDifficulty.EASY && importance == TaskImportance.NORMAL);
+            updateContributionAndDealDamage(userId, missionId, contribution -> contribution.addEasyTask(isEasyAndNormal), listener);
         }
     }
 

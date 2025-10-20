@@ -10,7 +10,9 @@ import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.RecyclerView;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 import rs.ac.uns.ftn.mobileapp.R;
 import rs.ac.uns.ftn.mobileapp.models.AllianceMission;
@@ -22,15 +24,22 @@ public class ContributorAdapter extends RecyclerView.Adapter<ContributorAdapter.
     private List<UserMissionContribution> contributions;
     private AllianceMission mission;
     private AllianceMissionService missionService;
+    private Map<String, String> userNames; // userId -> username mapping
 
     public ContributorAdapter(AllianceMission mission) {
         this.contributions = new ArrayList<>();
         this.mission = mission;
         this.missionService = new AllianceMissionService();
+        this.userNames = new HashMap<>();
     }
 
     public void setContributions(List<UserMissionContribution> contributions) {
         this.contributions = contributions;
+        notifyDataSetChanged();
+    }
+
+    public void setUserNames(Map<String, String> userNames) {
+        this.userNames = userNames;
         notifyDataSetChanged();
     }
 
@@ -48,9 +57,9 @@ public class ContributorAdapter extends RecyclerView.Adapter<ContributorAdapter.
         // Rank
         holder.rankText.setText("#" + (position + 1));
 
-        // User ID (pošto nemamo user imena još)
+        // User name (iz mape ili fallback na UID)
         String userId = contribution.getUserId();
-        String displayName = userId.length() > 8 ? userId.substring(0, 8) + "..." : userId;
+        String displayName = userNames.getOrDefault(userId, "Loading...");
         holder.userNameText.setText(displayName);
 
         // Damage

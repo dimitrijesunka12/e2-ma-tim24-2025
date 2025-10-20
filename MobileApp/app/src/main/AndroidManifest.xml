@@ -108,6 +108,9 @@
         <activity
             android:name=".activities.AllianceMessagesActivity"
             android:exported="false" />
+        <activity
+            android:name=".activities.AllianceMissionProgressActivity"
+            android:exported="false" />
 
         <!-- Friend Request Listener Service -->
         <service

@@ -59,6 +59,26 @@
         android:layout_marginBottom="8dp"
         android:visibility="gone" />
 
+    <!-- Start Special Mission Button (only for leader) -->
+    <Button
+        android:id="@+id/btn_start_special_mission"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="Pokreni Specijalnu Misiju"
+        android:backgroundTint="#FF9800"
+        android:layout_marginBottom="8dp"
+        android:visibility="gone" />
+
+    <!-- View Mission Progress Button (for all members when mission is active) -->
+    <Button
+        android:id="@+id/btn_view_mission_progress"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="Pregledaj Napredak Misije"
+        android:backgroundTint="#9C27B0"
+        android:layout_marginBottom="8dp"
+        android:visibility="gone" />
+
     <!-- Messages Button (for all members) -->
     <Button
         android:id="@+id/btn_messages"
