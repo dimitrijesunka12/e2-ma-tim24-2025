@@ -1,0 +1,269 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:padding="16dp"
+    android:background="#1a1a2e">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical">
+
+        <!-- Header -->
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Test: Specijalna Misija"
+            android:textSize="24sp"
+            android:textColor="#ffffff"
+            android:textStyle="bold"
+            android:gravity="center"
+            android:layout_marginBottom="16dp"/>
+
+        <!-- Mission Status Card -->
+        <androidx.cardview.widget.CardView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="16dp"
+            app:cardBackgroundColor="#16213e"
+            app:cardCornerRadius="12dp"
+            app:cardElevation="4dp">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:padding="16dp">
+
+                <TextView
+                    android:id="@+id/missionStatusText"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="Nema aktivne misije"
+                    android:textSize="16sp"
+                    android:textColor="#e94560"
+                    android:textStyle="bold"
+                    android:layout_marginBottom="8dp"/>
+
+                <TextView
+                    android:id="@+id/missionTimeText"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text=""
+                    android:textSize="14sp"
+                    android:textColor="#a0a0a0"/>
+            </LinearLayout>
+        </androidx.cardview.widget.CardView>
+
+        <!-- Start Mission Button -->
+        <Button
+            android:id="@+id/startMissionButton"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Pokreni Specijalnu Misiju"
+            android:textColor="#ffffff"
+            android:backgroundTint="#e94560"
+            android:layout_marginBottom="16dp"
+            android:padding="12dp"/>
+
+        <!-- Boss HP Card -->
+        <androidx.cardview.widget.CardView
+            android:id="@+id/bossHpCard"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="16dp"
+            android:visibility="gone"
+            app:cardBackgroundColor="#16213e"
+            app:cardCornerRadius="12dp"
+            app:cardElevation="4dp">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:padding="16dp">
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="Boss HP"
+                    android:textSize="18sp"
+                    android:textColor="#ffffff"
+                    android:textStyle="bold"
+                    android:layout_marginBottom="8dp"/>
+
+                <TextView
+                    android:id="@+id/bossHpText"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="100 / 100"
+                    android:textSize="16sp"
+                    android:textColor="#a0a0a0"
+                    android:layout_marginBottom="8dp"/>
+
+                <ProgressBar
+                    android:id="@+id/bossHpProgressBar"
+                    style="?android:attr/progressBarStyleHorizontal"
+                    android:layout_width="match_parent"
+                    android:layout_height="20dp"
+                    android:max="100"
+                    android:progress="100"
+                    android:progressTint="#e94560"
+                    android:progressBackgroundTint="#0f3460"/>
+
+                <TextView
+                    android:id="@+id/bossHpPercentText"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="100%"
+                    android:textSize="14sp"
+                    android:textColor="#a0a0a0"
+                    android:gravity="end"
+                    android:layout_marginTop="4dp"/>
+            </LinearLayout>
+        </androidx.cardview.widget.CardView>
+
+        <!-- My Contribution Card -->
+        <androidx.cardview.widget.CardView
+            android:id="@+id/myContributionCard"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="16dp"
+            android:visibility="gone"
+            app:cardBackgroundColor="#16213e"
+            app:cardCornerRadius="12dp"
+            app:cardElevation="4dp">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:padding="16dp">
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="Moj Doprinos"
+                    android:textSize="18sp"
+                    android:textColor="#ffffff"
+                    android:textStyle="bold"
+                    android:layout_marginBottom="8dp"/>
+
+                <TextView
+                    android:id="@+id/myDamageText"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="Ukupna šteta: 0 HP"
+                    android:textSize="14sp"
+                    android:textColor="#a0a0a0"
+                    android:layout_marginBottom="4dp"/>
+
+                <TextView
+                    android:id="@+id/myShopPurchasesText"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="Kupovina: 0/5 (0 HP)"
+                    android:textSize="14sp"
+                    android:textColor="#a0a0a0"
+                    android:layout_marginBottom="4dp"/>
+
+                <TextView
+                    android:id="@+id/myBossHitsText"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="Boss udarci: 0/10 (0 HP)"
+                    android:textSize="14sp"
+                    android:textColor="#a0a0a0"
+                    android:layout_marginBottom="4dp"/>
+
+                <TextView
+                    android:id="@+id/myEasyTasksText"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="Laki zadaci: 0/10 (0 HP)"
+                    android:textSize="14sp"
+                    android:textColor="#a0a0a0"
+                    android:layout_marginBottom="4dp"/>
+
+                <TextView
+                    android:id="@+id/myHardTasksText"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="Teški zadaci: 0/6 (0 HP)"
+                    android:textSize="14sp"
+                    android:textColor="#a0a0a0"
+                    android:layout_marginBottom="4dp"/>
+
+                <TextView
+                    android:id="@+id/myMessagesText"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="Poruke: 0 dana (0 HP)"
+                    android:textSize="14sp"
+                    android:textColor="#a0a0a0"/>
+            </LinearLayout>
+        </androidx.cardview.widget.CardView>
+
+        <!-- Alliance Contributors Card -->
+        <androidx.cardview.widget.CardView
+            android:id="@+id/contributorsCard"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="16dp"
+            android:visibility="gone"
+            app:cardBackgroundColor="#16213e"
+            app:cardCornerRadius="12dp"
+            app:cardElevation="4dp">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:padding="16dp">
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="Top Contributori"
+                    android:textSize="18sp"
+                    android:textColor="#ffffff"
+                    android:textStyle="bold"
+                    android:layout_marginBottom="8dp"/>
+
+                <androidx.recyclerview.widget.RecyclerView
+                    android:id="@+id/contributorsRecyclerView"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:minHeight="100dp"/>
+            </LinearLayout>
+        </androidx.cardview.widget.CardView>
+
+        <!-- Action Buttons -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical">
+
+            <Button
+                android:id="@+id/refreshButton"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="Osveži Napredak"
+                android:textColor="#ffffff"
+                android:backgroundTint="#0f3460"
+                android:layout_marginBottom="8dp"/>
+
+            <Button
+                android:id="@+id/finalizeMissionButton"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="Finalizuj Misiju (TEST)"
+                android:textColor="#ffffff"
+                android:backgroundTint="#e94560"
+                android:visibility="gone"/>
+        </LinearLayout>
+
+    </LinearLayout>
+</ScrollView>

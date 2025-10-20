@@ -21,6 +21,7 @@ import rs.ac.uns.ftn.mobileapp.activities.ProfileActivity;
 import rs.ac.uns.ftn.mobileapp.activities.RegistrationActivity;
 import rs.ac.uns.ftn.mobileapp.activities.ShopActivity;
 import rs.ac.uns.ftn.mobileapp.activities.EquipmentActivationActivity;
+import rs.ac.uns.ftn.mobileapp.activities.TestAllianceMissionActivity;
 
 public class MainActivity extends AppCompatActivity {
 
@@ -30,6 +31,7 @@ public class MainActivity extends AppCompatActivity {
     private Button btnProfile;
     private Button btnShop;
     private Button btnStartBattle;
+    private Button btnTestAllianceMission;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -51,6 +53,7 @@ public class MainActivity extends AppCompatActivity {
         btnProfile = findViewById(R.id.btn_profile);
         btnShop = findViewById(R.id.btn_shop);
         btnStartBattle = findViewById(R.id.btn_start_battle);
+        btnTestAllianceMission = findViewById(R.id.btn_test_alliance_mission);
         btnLogout = findViewById(R.id.btn_logout);
 
         // Set click listener to launch RegistrationActivity
@@ -98,6 +101,12 @@ public class MainActivity extends AppCompatActivity {
         // Set click listener to launch EquipmentActivationActivity
         btnStartBattle.setOnClickListener(v -> {
             Intent intent = new Intent(MainActivity.this, EquipmentActivationActivity.class);
+            startActivity(intent);
+        });
+
+        // Set click listener to launch TestAllianceMissionActivity
+        btnTestAllianceMission.setOnClickListener(v -> {
+            Intent intent = new Intent(MainActivity.this, TestAllianceMissionActivity.class);
             startActivity(intent);
         });
 

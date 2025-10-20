@@ -22,11 +22,13 @@ import java.util.UUID;
 import rs.ac.uns.ftn.mobileapp.R;
 import rs.ac.uns.ftn.mobileapp.adapters.ShopEquipmentAdapter;
 import rs.ac.uns.ftn.mobileapp.fragments.ShopEquipmentFragment;
+import rs.ac.uns.ftn.mobileapp.models.AllianceMission;
 import rs.ac.uns.ftn.mobileapp.models.Boss;
 import rs.ac.uns.ftn.mobileapp.models.Equipment;
 import rs.ac.uns.ftn.mobileapp.models.User;
 import rs.ac.uns.ftn.mobileapp.models.UserEquipment;
 import rs.ac.uns.ftn.mobileapp.repositories.BossRepository;
+import rs.ac.uns.ftn.mobileapp.services.AllianceMissionService;
 import rs.ac.uns.ftn.mobileapp.utils.EquipmentFactory;
 
 public class ShopActivity extends AppCompatActivity {
@@ -42,6 +44,7 @@ public class ShopActivity extends AppCompatActivity {
     private User currentUser;
     private Integer currentBossLevel; // Nivo trenutnog bossa (null ako boss nije kreiran)
     private BossRepository bossRepository;
+    private AllianceMissionService allianceMissionService;
     private List<ShopEquipmentFragment> fragments = new ArrayList<>();
 
     @Override
@@ -53,6 +56,7 @@ public class ShopActivity extends AppCompatActivity {
         auth = FirebaseAuth.getInstance();
         userId = auth.getCurrentUser().getUid();
         bossRepository = new BossRepository();
+        allianceMissionService = new AllianceMissionService();
 
         initViews();
         loadUserData();
@@ -185,6 +189,9 @@ public class ShopActivity extends AppCompatActivity {
                 .addOnSuccessListener(aVoid -> {
                     Toast.makeText(this, "Uspešno kupljeno: " + equipment.getName(), Toast.LENGTH_SHORT).show();
 
+                    // Track purchase for special mission (if active)
+                    trackShopPurchaseForSpecialMission();
+
                     // Update UI
                     coinsTextView.setText(String.valueOf(currentUser.getCoins()));
                     for (ShopEquipmentFragment fragment : fragments) {
@@ -215,6 +222,9 @@ public class ShopActivity extends AppCompatActivity {
                 .addOnSuccessListener(aVoid -> {
                     Toast.makeText(this, "Oružje \"" + equipment.getName() + "\" uspešno unapređeno!", Toast.LENGTH_SHORT).show();
 
+                    // Track purchase for special mission (if active)
+                    trackShopPurchaseForSpecialMission();
+
                     // Update UI
                     coinsTextView.setText(String.valueOf(currentUser.getCoins()));
                     for (ShopEquipmentFragment fragment : fragments) {
@@ -226,5 +236,50 @@ public class ShopActivity extends AppCompatActivity {
                     // Rollback
                     currentUser.setCoins(currentUser.getCoins() + price);
                 });
+    }
+
+    /**
+     * Prati kupovinu u prodavnici za specijalnu misiju saveza
+     */
+    private void trackShopPurchaseForSpecialMission() {
+        if (currentUser.getAllianceId() == null || currentUser.getAllianceId().isEmpty()) {
+            // Korisnik nije u savezu, preskoči
+            return;
+        }
+
+        // Proveri da li savez ima aktivnu specijalnu misiju
+        allianceMissionService.getActiveMission(currentUser.getAllianceId(), new AllianceMissionService.OnMissionFetchedListener() {
+            @Override
+            public void onSuccess(AllianceMission mission) {
+                if (mission == null || !mission.isActive()) {
+                    // Nema aktivne misije, preskoči
+                    return;
+                }
+
+                // Registruj kupovinu za specijalnu misiju
+                allianceMissionService.trackShopPurchase(
+                        userId,
+                        mission.getFirebaseUid(),
+                        new AllianceMissionService.OnProgressUpdatedListener() {
+                            @Override
+                            public void onSuccess(int damageDealt) {
+                                if (damageDealt > 0) {
+                                    android.util.Log.d("ShopActivity", "Special mission: Shop purchase dealt " + damageDealt + " damage");
+                                }
+                            }
+
+                            @Override
+                            public void onFailure(Exception e) {
+                                android.util.Log.e("ShopActivity", "Failed to track shop purchase for special mission", e);
+                            }
+                        }
+                );
+            }
+
+            @Override
+            public void onFailure(Exception e) {
+                android.util.Log.e("ShopActivity", "Failed to check for active mission", e);
+            }
+        });
     }
 }

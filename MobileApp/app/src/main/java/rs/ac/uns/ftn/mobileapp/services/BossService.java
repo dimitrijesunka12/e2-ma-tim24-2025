@@ -7,11 +7,13 @@ import java.util.List;
 import java.util.Random;
 import java.util.UUID;
 
+import rs.ac.uns.ftn.mobileapp.models.AllianceMission;
 import rs.ac.uns.ftn.mobileapp.models.Boss;
 import rs.ac.uns.ftn.mobileapp.models.BossBattle;
 import rs.ac.uns.ftn.mobileapp.models.Equipment;
 import rs.ac.uns.ftn.mobileapp.models.User;
 import rs.ac.uns.ftn.mobileapp.repositories.BossRepository;
+import rs.ac.uns.ftn.mobileapp.repositories.FirestoreUserRepository;
 import rs.ac.uns.ftn.mobileapp.repositories.TaskOccurrenceRepository;
 import rs.ac.uns.ftn.mobileapp.utils.EquipmentFactory;
 
@@ -24,6 +26,8 @@ public class BossService {
 
     private BossRepository bossRepository;
     private TaskOccurrenceRepository taskOccurrenceRepository;
+    private FirestoreUserRepository firestoreUserRepository;
+    private AllianceMissionService allianceMissionService;
     private Random random;
 
     // Drop rate konstante
@@ -35,6 +39,8 @@ public class BossService {
     public BossService(Context context) {
         this.bossRepository = new BossRepository();
         this.taskOccurrenceRepository = new TaskOccurrenceRepository(context);
+        this.firestoreUserRepository = new FirestoreUserRepository();
+        this.allianceMissionService = new AllianceMissionService();
         this.random = new Random();
     }
 
@@ -122,7 +128,14 @@ public class BossService {
      * @return true ako je napad uspeo, false ako je promašio
      */
     public boolean executeAttack(BossBattle bossBattle) {
-        return bossBattle.performAttack();
+        boolean attackSuccess = bossBattle.performAttack();
+
+        // Ako je napad uspešan, trackuj za special mission
+        if (attackSuccess) {
+            trackBossHitForSpecialMission(bossBattle.getUserId());
+        }
+
+        return attackSuccess;
     }
 
     /**
@@ -239,5 +252,62 @@ public class BossService {
     public interface OnBattleCompletedListener {
         void onSuccess(BossBattle battle, Boss boss);
         void onFailure(Exception e);
+    }
+
+    /**
+     * Prati uspešan udarac u regularnoj borbi za specijalnu misiju saveza
+     * @param firebaseUid User's Firebase UID
+     */
+    private void trackBossHitForSpecialMission(String firebaseUid) {
+        // Dohvati korisnika da bi uzeo alliance info
+        firestoreUserRepository.getUserByFirebaseUid(firebaseUid, new FirestoreUserRepository.OnUserFetchedListener() {
+            @Override
+            public void onSuccess(User user) {
+                if (user.getAllianceId() == null || user.getAllianceId().isEmpty()) {
+                    // Korisnik nije u savezu, preskoči
+                    return;
+                }
+
+                // Proveri da li savez ima aktivnu specijalnu misiju
+                allianceMissionService.getActiveMission(user.getAllianceId(), new AllianceMissionService.OnMissionFetchedListener() {
+                    @Override
+                    public void onSuccess(AllianceMission mission) {
+                        if (mission == null || !mission.isActive()) {
+                            // Nema aktivne misije, preskoči
+                            return;
+                        }
+
+                        // Registruj uspešan udarac za specijalnu misiju
+                        allianceMissionService.trackBossHit(
+                                firebaseUid,
+                                mission.getFirebaseUid(),
+                                new AllianceMissionService.OnProgressUpdatedListener() {
+                                    @Override
+                                    public void onSuccess(int damageDealt) {
+                                        if (damageDealt > 0) {
+                                            Log.d(TAG, "Special mission: Boss hit dealt " + damageDealt + " damage");
+                                        }
+                                    }
+
+                                    @Override
+                                    public void onFailure(Exception e) {
+                                        Log.e(TAG, "Failed to track boss hit for special mission", e);
+                                    }
+                                }
+                        );
+                    }
+
+                    @Override
+                    public void onFailure(Exception e) {
+                        Log.e(TAG, "Failed to check for active mission", e);
+                    }
+                });
+            }
+
+            @Override
+            public void onFailure(Exception e) {
+                Log.e(TAG, "Failed to fetch user for mission tracking", e);
+            }
+        });
     }
 }
