@@ -1,7 +1,10 @@
 package rs.ac.uns.ftn.mobileapp.activities;
 
+import android.Manifest;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.content.pm.PackageManager;
+import android.os.Build;
 import android.os.Bundle;
 import android.text.TextUtils;
 import android.util.Patterns;
@@ -10,8 +13,11 @@ import android.widget.ProgressBar;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.content.ContextCompat;
 
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.textfield.TextInputEditText;
@@ -27,6 +33,8 @@ import androidx.work.WorkManager;
 import rs.ac.uns.ftn.mobileapp.MainActivity;
 import rs.ac.uns.ftn.mobileapp.R;
 import rs.ac.uns.ftn.mobileapp.repositories.FirestoreUserRepository;
+import rs.ac.uns.ftn.mobileapp.services.AllianceInvitationListenerService;
+import rs.ac.uns.ftn.mobileapp.services.FriendRequestListenerService;
 import rs.ac.uns.ftn.mobileapp.workers.CleanupExpiredUsersWorker;
 
 public class LoginActivity extends AppCompatActivity {
@@ -43,6 +51,18 @@ public class LoginActivity extends AppCompatActivity {
     private static final String PREFS_NAME = "UserPrefs";
     private static final String KEY_IS_LOGGED_IN = "isLoggedIn";
     private static final String KEY_USER_UID = "userUid";
+
+    // Permission launcher for notifications
+    private final ActivityResultLauncher<String> requestPermissionLauncher =
+            registerForActivityResult(new ActivityResultContracts.RequestPermission(), isGranted -> {
+                if (isGranted) {
+                    android.util.Log.d("LoginActivity", "Notification permission granted");
+                } else {
+                    Toast.makeText(this,
+                        "Notifikacije su onemogućene. Nećete primati obaveštenja.",
+                        Toast.LENGTH_LONG).show();
+                }
+            });
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -322,10 +342,46 @@ public class LoginActivity extends AppCompatActivity {
     }
 
     private void navigateToMain() {
+        // Request notification permission for Android 13+
+        requestNotificationPermission();
+
+        // Start friend request listener service
+        Intent friendServiceIntent = new Intent(this, FriendRequestListenerService.class);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            startForegroundService(friendServiceIntent);
+        } else {
+            startService(friendServiceIntent);
+        }
+
+        // Start alliance invitation listener service
+        Intent allianceServiceIntent = new Intent(this, AllianceInvitationListenerService.class);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            startForegroundService(allianceServiceIntent);
+        } else {
+            startService(allianceServiceIntent);
+        }
+
+        // Start alliance message listener service
+        Intent messageServiceIntent = new Intent(this, rs.ac.uns.ftn.mobileapp.services.AllianceMessageListenerService.class);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            startForegroundService(messageServiceIntent);
+        } else {
+            startService(messageServiceIntent);
+        }
+
         Intent intent = new Intent(LoginActivity.this, MainActivity.class);
         intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
         startActivity(intent);
         finish();
+    }
+
+    private void requestNotificationPermission() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            if (ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS)
+                    != PackageManager.PERMISSION_GRANTED) {
+                requestPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS);
+            }
+        }
     }
 
     private void forceCleanupWorker() {

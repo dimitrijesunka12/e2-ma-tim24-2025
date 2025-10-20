@@ -40,6 +40,11 @@ public class FirestoreUserRepository {
         void onFailure(Exception e);
     }
 
+    public interface OnUsersListFetchedListener {
+        void onSuccess(java.util.List<User> users);
+        void onFailure(Exception e);
+    }
+
     public void createUser(User user, OnUserCreatedListener listener) {
         Map<String, Object> userData = new HashMap<>();
         userData.put("firebaseUid", user.getFirebaseUid());
@@ -60,6 +65,8 @@ public class FirestoreUserRepository {
         userData.put("coins", user.getCoins());
         userData.put("badgeCount", user.getBadgeCount());
         userData.put("inventory", user.getInventory());
+        userData.put("friendsIds", user.getFriendsIds() != null ? user.getFriendsIds() : new java.util.ArrayList<>());
+        userData.put("allianceId", user.getAllianceId());
 
         db.collection(COLLECTION_USERS)
                 .document(user.getFirebaseUid())
@@ -228,6 +235,14 @@ public class FirestoreUserRepository {
         user.setCurrentTaskStreak(doc.contains("currentTaskStreak") ? doc.getLong("currentTaskStreak").intValue() : 0);
         user.setLastTaskCompletedDate(doc.contains("lastTaskCompletedDate") ? doc.getLong("lastTaskCompletedDate") : null);
 
+        // Friends and alliance
+        if (doc.contains("friendsIds") && doc.get("friendsIds") != null) {
+            user.setFriendsIds((java.util.List<String>) doc.get("friendsIds"));
+        } else {
+            user.setFriendsIds(new java.util.ArrayList<>());
+        }
+        user.setAllianceId(doc.contains("allianceId") ? doc.getString("allianceId") : null);
+
         return user;
     }
 
@@ -293,6 +308,144 @@ public class FirestoreUserRepository {
                     if (listener != null) {
                         listener.onFailure(e);
                     }
+                });
+    }
+
+    /**
+     * Search users by username (partial match, case-insensitive)
+     */
+    public void searchUsersByUsername(String query, OnUsersListFetchedListener listener) {
+        String queryLower = query.toLowerCase();
+
+        db.collection(COLLECTION_USERS)
+                .orderBy("username")
+                .get()
+                .addOnSuccessListener(queryDocumentSnapshots -> {
+                    java.util.List<User> users = new java.util.ArrayList<>();
+                    for (DocumentSnapshot doc : queryDocumentSnapshots.getDocuments()) {
+                        String username = doc.getString("username");
+                        if (username != null && username.toLowerCase().contains(queryLower)) {
+                            users.add(documentSnapshotToUser(doc));
+                        }
+                    }
+                    Log.d(TAG, "Found " + users.size() + " users matching query: " + query);
+                    listener.onSuccess(users);
+                })
+                .addOnFailureListener(e -> {
+                    Log.e(TAG, "Error searching users", e);
+                    listener.onFailure(e);
+                });
+    }
+
+    /**
+     * Add a friend to user's friends list
+     */
+    public void addFriend(String userId, String friendId, OnUserUpdatedListener listener) {
+        db.collection(COLLECTION_USERS)
+                .document(userId)
+                .get()
+                .addOnSuccessListener(documentSnapshot -> {
+                    if (documentSnapshot.exists()) {
+                        User user = documentSnapshotToUser(documentSnapshot);
+
+                        // Get current friends list or create new one
+                        java.util.List<String> friendsIds = user.getFriendsIds();
+                        if (friendsIds == null) {
+                            friendsIds = new java.util.ArrayList<>();
+                        }
+
+                        // Add friend if not already in list
+                        if (!friendsIds.contains(friendId)) {
+                            friendsIds.add(friendId);
+
+                            Map<String, Object> updates = new HashMap<>();
+                            updates.put("friendsIds", friendsIds);
+
+                            db.collection(COLLECTION_USERS)
+                                    .document(userId)
+                                    .update(updates)
+                                    .addOnSuccessListener(aVoid -> {
+                                        Log.d(TAG, "Friend added successfully");
+                                        listener.onSuccess();
+                                    })
+                                    .addOnFailureListener(e -> {
+                                        Log.e(TAG, "Error updating friends list", e);
+                                        listener.onFailure(e);
+                                    });
+                        } else {
+                            // Friend already in list
+                            listener.onSuccess();
+                        }
+                    } else {
+                        listener.onFailure(new Exception("User not found"));
+                    }
+                })
+                .addOnFailureListener(e -> {
+                    Log.e(TAG, "Error fetching user for adding friend", e);
+                    listener.onFailure(e);
+                });
+    }
+
+    /**
+     * Remove a friend from user's friends list
+     */
+    public void removeFriend(String userId, String friendId, OnUserUpdatedListener listener) {
+        db.collection(COLLECTION_USERS)
+                .document(userId)
+                .get()
+                .addOnSuccessListener(documentSnapshot -> {
+                    if (documentSnapshot.exists()) {
+                        User user = documentSnapshotToUser(documentSnapshot);
+
+                        java.util.List<String> friendsIds = user.getFriendsIds();
+                        if (friendsIds != null && friendsIds.contains(friendId)) {
+                            friendsIds.remove(friendId);
+
+                            Map<String, Object> updates = new HashMap<>();
+                            updates.put("friendsIds", friendsIds);
+
+                            db.collection(COLLECTION_USERS)
+                                    .document(userId)
+                                    .update(updates)
+                                    .addOnSuccessListener(aVoid -> {
+                                        Log.d(TAG, "Friend removed successfully");
+                                        listener.onSuccess();
+                                    })
+                                    .addOnFailureListener(e -> {
+                                        Log.e(TAG, "Error updating friends list", e);
+                                        listener.onFailure(e);
+                                    });
+                        } else {
+                            // Friend not in list
+                            listener.onSuccess();
+                        }
+                    } else {
+                        listener.onFailure(new Exception("User not found"));
+                    }
+                })
+                .addOnFailureListener(e -> {
+                    Log.e(TAG, "Error fetching user for removing friend", e);
+                    listener.onFailure(e);
+                });
+    }
+
+    /**
+     * Updates user's alliance ID
+     */
+    public void updateUserAlliance(String userId, String allianceId, OnUserUpdatedListener listener) {
+        Map<String, Object> updates = new HashMap<>();
+        updates.put("allianceId", allianceId);
+
+        db.collection(COLLECTION_USERS)
+                .document(userId)
+                .update(updates)
+                .addOnSuccessListener(aVoid -> {
+                    Log.d(TAG, "User alliance updated successfully");
+                    listener.onSuccess();
+                })
+                .addOnFailureListener(e -> {
+                    Log.e(TAG, "Error updating user alliance", e);
+                    listener.onFailure(e);
                 });
     }
 

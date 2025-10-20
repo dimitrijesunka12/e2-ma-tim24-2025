@@ -10,6 +10,8 @@ import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 
+import rs.ac.uns.ftn.mobileapp.activities.AllianceActivity;
+import rs.ac.uns.ftn.mobileapp.activities.AllianceInvitationsActivity;
 import rs.ac.uns.ftn.mobileapp.activities.CalendarActivity;
 import com.google.firebase.auth.FirebaseAuth;
 
@@ -21,7 +23,9 @@ import rs.ac.uns.ftn.mobileapp.activities.ProfileActivity;
 import rs.ac.uns.ftn.mobileapp.activities.RegistrationActivity;
 import rs.ac.uns.ftn.mobileapp.activities.ShopActivity;
 import rs.ac.uns.ftn.mobileapp.activities.EquipmentActivationActivity;
-import rs.ac.uns.ftn.mobileapp.activities.TestAllianceMissionActivity;
+import rs.ac.uns.ftn.mobileapp.activities.FriendsActivity;
+import rs.ac.uns.ftn.mobileapp.services.AllianceInvitationListenerService;
+import rs.ac.uns.ftn.mobileapp.services.FriendRequestListenerService;
 
 public class MainActivity extends AppCompatActivity {
 
@@ -31,7 +35,10 @@ public class MainActivity extends AppCompatActivity {
     private Button btnProfile;
     private Button btnShop;
     private Button btnStartBattle;
-    private Button btnTestAllianceMission;
+    private Button btnFriends;
+    private Button btnAlliance;
+    private Button btnAllianceInvitations;
+
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -53,9 +60,10 @@ public class MainActivity extends AppCompatActivity {
         btnProfile = findViewById(R.id.btn_profile);
         btnShop = findViewById(R.id.btn_shop);
         btnStartBattle = findViewById(R.id.btn_start_battle);
-        btnTestAllianceMission = findViewById(R.id.btn_test_alliance_mission);
+        btnFriends = findViewById(R.id.btn_friends);
         btnLogout = findViewById(R.id.btn_logout);
-
+        btnAlliance = findViewById(R.id.btn_alliance);
+        btnAllianceInvitations = findViewById(R.id.btn_alliance_invitations);
         // Set click listener to launch RegistrationActivity
         btnRegister.setOnClickListener(v -> {
             Intent intent = new Intent(MainActivity.this, RegistrationActivity.class);
@@ -104,17 +112,34 @@ public class MainActivity extends AppCompatActivity {
             startActivity(intent);
         });
 
-        // Set click listener to launch TestAllianceMissionActivity
-        btnTestAllianceMission.setOnClickListener(v -> {
-            Intent intent = new Intent(MainActivity.this, TestAllianceMissionActivity.class);
+        // Set click listener to launch FriendsActivity
+        btnFriends.setOnClickListener(v -> {
+            Intent intent = new Intent(MainActivity.this, FriendsActivity.class);
             startActivity(intent);
         });
 
+        btnAlliance.setOnClickListener(v -> {
+            Intent intent = new Intent(MainActivity.this, AllianceActivity.class);
+            startActivity(intent);
+        });
+
+        btnAllianceInvitations.setOnClickListener(v -> {
+            Intent intent = new Intent(MainActivity.this, AllianceInvitationsActivity.class);
+            startActivity(intent);
+        });
         // Set click listener for logout
         btnLogout.setOnClickListener(v -> logout());
     }
 
     private void logout() {
+        // Stop friend request listener service
+        Intent friendServiceIntent = new Intent(this, FriendRequestListenerService.class);
+        stopService(friendServiceIntent);
+
+        // Stop alliance invitation listener service
+        Intent allianceServiceIntent = new Intent(this, AllianceInvitationListenerService.class);
+        stopService(allianceServiceIntent);
+
         // Sign out from Firebase
         FirebaseAuth.getInstance().signOut();
 

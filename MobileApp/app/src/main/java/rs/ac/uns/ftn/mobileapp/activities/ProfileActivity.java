@@ -36,6 +36,7 @@ import rs.ac.uns.ftn.mobileapp.models.UserEquipment;
 import rs.ac.uns.ftn.mobileapp.models.User;
 import rs.ac.uns.ftn.mobileapp.repositories.FirestoreUserRepository;
 import rs.ac.uns.ftn.mobileapp.utils.EquipmentFactory;
+import rs.ac.uns.ftn.mobileapp.utils.QRCodeUtils;
 
 public class ProfileActivity extends AppCompatActivity {
 
@@ -159,7 +160,7 @@ public class ProfileActivity extends AppCompatActivity {
         xpProgressBar.setProgress(currentXp);
 
         // Generate and display QR code with user's firebaseUid
-        Bitmap qrCodeBitmap = generateQRCode(user.getFirebaseUid());
+        Bitmap qrCodeBitmap = QRCodeUtils.generateQRCode(user.getFirebaseUid(), 512, 512);
         if (qrCodeBitmap != null) {
             qrCodeImageView.setImageBitmap(qrCodeBitmap);
         }
@@ -224,30 +225,4 @@ public class ProfileActivity extends AppCompatActivity {
         finish();
     }
 
-    /**
-     * Generates QR code bitmap from user data
-     * QR code contains user's firebaseUid which can be used to identify and add the user as friend
-     */
-    private Bitmap generateQRCode(String data) {
-        QRCodeWriter qrCodeWriter = new QRCodeWriter();
-        try {
-            // Generate QR code matrix (512x512 pixels)
-            BitMatrix bitMatrix = qrCodeWriter.encode(data, BarcodeFormat.QR_CODE, 512, 512);
-            int width = bitMatrix.getWidth();
-            int height = bitMatrix.getHeight();
-
-            // Create bitmap from matrix
-            Bitmap bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.RGB_565);
-            for (int x = 0; x < width; x++) {
-                for (int y = 0; y < height; y++) {
-                    bitmap.setPixel(x, y, bitMatrix.get(x, y) ? Color.BLACK : Color.WHITE);
-                }
-            }
-            return bitmap;
-        } catch (WriterException e) {
-            e.printStackTrace();
-            Toast.makeText(this, "Greška pri generisanju QR koda", Toast.LENGTH_SHORT).show();
-            return null;
-        }
-    }
 }
