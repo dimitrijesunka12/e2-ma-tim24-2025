@@ -428,4 +428,24 @@ public class FirestoreUserRepository {
                     listener.onFailure(e);
                 });
     }
+
+    /**
+     * Updates user's alliance ID
+     */
+    public void updateUserAlliance(String userId, String allianceId, OnUserUpdatedListener listener) {
+        Map<String, Object> updates = new HashMap<>();
+        updates.put("allianceId", allianceId);
+
+        db.collection(COLLECTION_USERS)
+                .document(userId)
+                .update(updates)
+                .addOnSuccessListener(aVoid -> {
+                    Log.d(TAG, "User alliance updated successfully");
+                    listener.onSuccess();
+                })
+                .addOnFailureListener(e -> {
+                    Log.e(TAG, "Error updating user alliance", e);
+                    listener.onFailure(e);
+                });
+    }
 }

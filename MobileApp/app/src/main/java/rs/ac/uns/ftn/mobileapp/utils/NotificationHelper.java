@@ -25,19 +25,20 @@ public class NotificationHelper {
      */
     public static void createNotificationChannel(Context context) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            NotificationChannel channel = new NotificationChannel(
+            NotificationManager notificationManager = context.getSystemService(NotificationManager.class);
+            if (notificationManager == null) return;
+
+            // Friend requests channel
+            NotificationChannel friendRequestChannel = new NotificationChannel(
                     CHANNEL_ID,
                     CHANNEL_NAME,
                     NotificationManager.IMPORTANCE_HIGH
             );
-            channel.setDescription(CHANNEL_DESCRIPTION);
-            channel.enableVibration(true);
-            channel.enableLights(true);
+            friendRequestChannel.setDescription(CHANNEL_DESCRIPTION);
+            friendRequestChannel.enableVibration(true);
+            friendRequestChannel.enableLights(true);
 
-            NotificationManager notificationManager = context.getSystemService(NotificationManager.class);
-            if (notificationManager != null) {
-                notificationManager.createNotificationChannel(channel);
-            }
+            notificationManager.createNotificationChannel(friendRequestChannel);
         }
     }
 

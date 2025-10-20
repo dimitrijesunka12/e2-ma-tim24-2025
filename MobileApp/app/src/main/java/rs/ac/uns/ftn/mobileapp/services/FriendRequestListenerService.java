@@ -1,11 +1,17 @@
 package rs.ac.uns.ftn.mobileapp.services;
 
+import android.app.Notification;
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
+import android.app.PendingIntent;
 import android.app.Service;
 import android.content.Intent;
+import android.os.Build;
 import android.os.IBinder;
 import android.util.Log;
 
 import androidx.annotation.Nullable;
+import androidx.core.app.NotificationCompat;
 
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseUser;
@@ -14,6 +20,8 @@ import com.google.firebase.firestore.FirebaseFirestore;
 import com.google.firebase.firestore.ListenerRegistration;
 import com.google.firebase.firestore.Query;
 
+import rs.ac.uns.ftn.mobileapp.MainActivity;
+import rs.ac.uns.ftn.mobileapp.R;
 import rs.ac.uns.ftn.mobileapp.enums.FriendRequestStatus;
 import rs.ac.uns.ftn.mobileapp.models.FriendRequest;
 import rs.ac.uns.ftn.mobileapp.models.User;
@@ -22,6 +30,8 @@ import rs.ac.uns.ftn.mobileapp.utils.NotificationHelper;
 
 public class FriendRequestListenerService extends Service {
     private static final String TAG = "FriendRequestListener";
+    private static final String CHANNEL_ID = "friend_listener_service_channel";
+    private static final int FOREGROUND_NOTIFICATION_ID = 1000;
 
     private FirebaseFirestore db;
     private FirestoreUserRepository userRepository;
@@ -34,6 +44,9 @@ public class FriendRequestListenerService extends Service {
         super.onCreate();
         Log.d(TAG, "Service created");
 
+        createNotificationChannel();
+        startForeground(FOREGROUND_NOTIFICATION_ID, createForegroundNotification());
+
         db = FirebaseFirestore.getInstance();
         userRepository = new FirestoreUserRepository();
 
@@ -41,7 +54,43 @@ public class FriendRequestListenerService extends Service {
         if (firebaseUser != null) {
             currentUserId = firebaseUser.getUid();
             startListening();
+        } else {
+            Log.e(TAG, "No authenticated user");
+            stopSelf();
         }
+    }
+
+    private void createNotificationChannel() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            NotificationChannel channel = new NotificationChannel(
+                    CHANNEL_ID,
+                    "Listener servisi",
+                    NotificationManager.IMPORTANCE_LOW
+            );
+            channel.setDescription("Omogućava praćenje zahteva za prijateljstvo u pozadini");
+            channel.setShowBadge(false);
+
+            NotificationManager notificationManager = getSystemService(NotificationManager.class);
+            if (notificationManager != null) {
+                notificationManager.createNotificationChannel(channel);
+            }
+        }
+    }
+
+    private Notification createForegroundNotification() {
+        Intent notificationIntent = new Intent(this, MainActivity.class);
+        PendingIntent pendingIntent = PendingIntent.getActivity(
+                this, 0, notificationIntent, PendingIntent.FLAG_IMMUTABLE
+        );
+
+        return new NotificationCompat.Builder(this, CHANNEL_ID)
+                .setContentTitle("Praćenje zahteva za prijateljstvo")
+                .setContentText("Pratiš zahteve za prijateljstvo")
+                .setSmallIcon(R.drawable.ic_launcher_foreground)
+                .setContentIntent(pendingIntent)
+                .setPriority(NotificationCompat.PRIORITY_LOW)
+                .setOngoing(true)
+                .build();
     }
 
     private void startListening() {

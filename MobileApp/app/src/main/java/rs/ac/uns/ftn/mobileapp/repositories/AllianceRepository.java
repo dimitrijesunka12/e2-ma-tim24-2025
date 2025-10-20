@@ -224,6 +224,63 @@ public class AllianceRepository {
                 });
     }
 
+    // Delete alliance and update all members' allianceId to null
+    public void deleteAllianceAndUpdateMembers(String allianceId, OnAllianceUpdatedListener listener) {
+        // First, get the alliance to retrieve member IDs
+        getAlliance(allianceId, new OnAllianceFetchedListener() {
+            @Override
+            public void onSuccess(Alliance alliance) {
+                List<String> memberIds = alliance.getMemberIds();
+
+                if (memberIds == null || memberIds.isEmpty()) {
+                    // No members to update, just delete the alliance
+                    deleteAlliance(allianceId, listener);
+                    return;
+                }
+
+                // Update all members' allianceId to null
+                final int[] updatedCount = {0};
+                final boolean[] hasError = {false};
+
+                for (String memberId : memberIds) {
+                    Map<String, Object> updates = new HashMap<>();
+                    updates.put("allianceId", null);
+
+                    db.collection("users")
+                            .document(memberId)
+                            .update(updates)
+                            .addOnSuccessListener(aVoid -> {
+                                updatedCount[0]++;
+                                Log.d(TAG, "Updated member " + memberId + " allianceId to null");
+
+                                // If all members updated, delete the alliance
+                                if (updatedCount[0] == memberIds.size()) {
+                                    if (!hasError[0]) {
+                                        deleteAlliance(allianceId, listener);
+                                    }
+                                }
+                            })
+                            .addOnFailureListener(e -> {
+                                hasError[0] = true;
+                                updatedCount[0]++;
+                                Log.e(TAG, "Error updating member " + memberId, e);
+
+                                // If all update attempts completed (success or failure)
+                                if (updatedCount[0] == memberIds.size()) {
+                                    listener.onFailure(new Exception("Greška pri ažuriranju članova saveza"));
+                                }
+                            });
+                }
+            }
+
+            @Override
+            public void onFailure(Exception e) {
+                Log.e(TAG, "Error fetching alliance for deletion", e);
+                listener.onFailure(e);
+            }
+        });
+    }
+
     // Update alliance name
     public void updateAllianceName(String allianceId, String newName, OnAllianceUpdatedListener listener) {
         Map<String, Object> updates = new HashMap<>();
@@ -238,6 +295,28 @@ public class AllianceRepository {
                 })
                 .addOnFailureListener(e -> {
                     Log.e(TAG, "Error updating alliance name", e);
+                    listener.onFailure(e);
+                });
+    }
+
+    // Update entire alliance object
+    public void updateAlliance(String allianceId, Alliance alliance, OnAllianceUpdatedListener listener) {
+        Map<String, Object> allianceData = new HashMap<>();
+        allianceData.put("name", alliance.getName());
+        allianceData.put("leaderId", alliance.getLeaderId());
+        allianceData.put("isMissionActive", alliance.isMissionActive());
+        allianceData.put("memberIds", alliance.getMemberIds());
+        allianceData.put("createdAt", alliance.getCreatedAt());
+
+        db.collection(COLLECTION_ALLIANCES)
+                .document(allianceId)
+                .update(allianceData)
+                .addOnSuccessListener(aVoid -> {
+                    Log.d(TAG, "Alliance updated");
+                    listener.onSuccess();
+                })
+                .addOnFailureListener(e -> {
+                    Log.e(TAG, "Error updating alliance", e);
                     listener.onFailure(e);
                 });
     }
