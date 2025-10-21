@@ -200,6 +200,27 @@ public class AllianceMissionRepository {
                 });
     }
 
+    /**
+     * Označava misiju kao finalizovanu (deaktivira je i postavlja isFinalized flag)
+     */
+    public void finalizeMission(String missionId, OnMissionUpdatedListener listener) {
+        Map<String, Object> updates = new HashMap<>();
+        updates.put("isActive", false);
+        updates.put("isFinalized", true);
+
+        db.collection(COLLECTION_MISSIONS)
+                .document(missionId)
+                .update(updates)
+                .addOnSuccessListener(aVoid -> {
+                    Log.d(TAG, "Mission " + missionId + " finalized");
+                    listener.onSuccess();
+                })
+                .addOnFailureListener(e -> {
+                    Log.e(TAG, "Error finalizing mission", e);
+                    listener.onFailure(e);
+                });
+    }
+
     // ============ USER MISSION CONTRIBUTION METHODS ============
 
     /**

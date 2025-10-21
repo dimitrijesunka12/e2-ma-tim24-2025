@@ -67,6 +67,8 @@ public class FirestoreUserRepository {
         userData.put("inventory", user.getInventory());
         userData.put("friendsIds", user.getFriendsIds() != null ? user.getFriendsIds() : new java.util.ArrayList<>());
         userData.put("allianceId", user.getAllianceId());
+        userData.put("startedSpecialMissions", user.getStartedSpecialMissions() != null ? user.getStartedSpecialMissions() : 0);
+        userData.put("completedSpecialMissions", user.getCompletedSpecialMissions() != null ? user.getCompletedSpecialMissions() : 0);
 
         db.collection(COLLECTION_USERS)
                 .document(user.getFirebaseUid())
@@ -242,6 +244,12 @@ public class FirestoreUserRepository {
             user.setFriendsIds(new java.util.ArrayList<>());
         }
         user.setAllianceId(doc.contains("allianceId") ? doc.getString("allianceId") : null);
+
+        // Special missions statistics
+        user.setStartedSpecialMissions(doc.contains("startedSpecialMissions") && doc.get("startedSpecialMissions") != null
+            ? ((Long) doc.get("startedSpecialMissions")).intValue() : 0);
+        user.setCompletedSpecialMissions(doc.contains("completedSpecialMissions") && doc.get("completedSpecialMissions") != null
+            ? ((Long) doc.get("completedSpecialMissions")).intValue() : 0);
 
         return user;
     }
@@ -474,5 +482,46 @@ public class FirestoreUserRepository {
                         listener.onFailure(e);
                     }
                 });
+    }
+
+    /**
+     * Inkrementira broj započetih specijalnih misija za korisnika
+     */
+    public void incrementStartedSpecialMissions(String firebaseUid, OnUserUpdatedListener listener) {
+        // Prvo dohvati korisnika
+        getUserByFirebaseUid(firebaseUid, new OnUserFetchedListener() {
+            @Override
+            public void onSuccess(User user) {
+                int currentCount = user.getStartedSpecialMissions() != null ? user.getStartedSpecialMissions() : 0;
+                int newCount = currentCount + 1;
+
+                Map<String, Object> updates = new HashMap<>();
+                updates.put("startedSpecialMissions", newCount);
+
+                db.collection(COLLECTION_USERS)
+                        .document(firebaseUid)
+                        .update(updates)
+                        .addOnSuccessListener(aVoid -> {
+                            Log.d(TAG, "User started special missions updated: " + newCount);
+                            if (listener != null) {
+                                listener.onSuccess();
+                            }
+                        })
+                        .addOnFailureListener(e -> {
+                            Log.e(TAG, "Error updating started special missions", e);
+                            if (listener != null) {
+                                listener.onFailure(e);
+                            }
+                        });
+            }
+
+            @Override
+            public void onFailure(Exception e) {
+                Log.e(TAG, "Error fetching user for started missions update", e);
+                if (listener != null) {
+                    listener.onFailure(e);
+                }
+            }
+        });
     }
 }

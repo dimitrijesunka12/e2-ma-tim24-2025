@@ -170,12 +170,12 @@
                         android:textStyle="bold"/>
                 </LinearLayout>
 
-                <!-- Badges -->
+                <!-- Badges Count -->
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:orientation="horizontal"
-                    android:layout_marginBottom="16dp">
+                    android:layout_marginBottom="8dp">
 
                     <TextView
                         android:layout_width="0dp"
@@ -192,6 +192,25 @@
                         android:textSize="16sp"
                         android:textStyle="bold"/>
                 </LinearLayout>
+
+                <!-- Badges RecyclerView -->
+                <androidx.recyclerview.widget.RecyclerView
+                    android:id="@+id/badgesRecyclerView"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginBottom="16dp"
+                    android:nestedScrollingEnabled="false"
+                    android:visibility="gone"/>
+
+                <TextView
+                    android:id="@+id/noBadgesTextView"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Nemaš bedževa"
+                    android:textSize="14sp"
+                    android:textColor="@android:color/darker_gray"
+                    android:layout_marginBottom="16dp"
+                    android:visibility="gone"/>
 
                 <!-- Divider -->
                 <View

@@ -40,17 +40,15 @@ import rs.ac.uns.ftn.mobileapp.repositories.TaskOccurrenceRepository;
 /**
  * Activity for displaying user statistics according to specification section 1.4
  *
- * Currently displays (directly from User model):
+ * Displays:
  * - Active days count (without interruption)
  * - Current task streak
  * - Longest task streak
- * - Total XP earned
- *
- * Future implementation (will query from database when Student 2 implements tasks/missions):
- * - Total tasks created/completed/incomplete/canceled
- * - Completed tasks by category
- * - Average task difficulty
- * - Missions started/completed
+ * - XP earned in last 7 days
+ * - Special missions started/completed
+ * - Total tasks created/completed/incomplete/canceled (donut chart)
+ * - Completed tasks by category (bar chart)
+ * - Average task difficulty over last 7 days (line chart)
  */
 public class StatisticsActivity extends AppCompatActivity {
 
@@ -59,6 +57,8 @@ public class StatisticsActivity extends AppCompatActivity {
     private TextView currentStreakTextView;
     private TextView longestStreakTextView;
     private TextView totalXpTextView;
+    private TextView startedMissionsTextView;
+    private TextView completedMissionsTextView;
     private BarChart categoryBarChart;
     private PieChart taskStatusPieChart;
     private LineChart difficultyLineChart;
@@ -86,6 +86,8 @@ public class StatisticsActivity extends AppCompatActivity {
         currentStreakTextView = findViewById(R.id.currentStreakTextView);
         longestStreakTextView = findViewById(R.id.longestStreakTextView);
         totalXpTextView = findViewById(R.id.totalXpTextView);
+        startedMissionsTextView = findViewById(R.id.startedMissionsTextView);
+        completedMissionsTextView = findViewById(R.id.completedMissionsTextView);
         categoryBarChart = findViewById(R.id.categoryBarChart);
         taskStatusPieChart = findViewById(R.id.taskStatusPieChart);
         difficultyLineChart = findViewById(R.id.difficultyLineChart);
@@ -119,6 +121,12 @@ public class StatisticsActivity extends AppCompatActivity {
         // Display XP from last 7 days instead of total XP
         int xpLast7Days = taskOccurrenceRepository.getXpFromLast7Days(user.getFirebaseUid());
         totalXpTextView.setText(String.valueOf(xpLast7Days));
+
+        // Display special missions statistics
+        int startedMissions = user.getStartedSpecialMissions() != null ? user.getStartedSpecialMissions() : 0;
+        int completedMissions = user.getCompletedSpecialMissions() != null ? user.getCompletedSpecialMissions() : 0;
+        startedMissionsTextView.setText(String.valueOf(startedMissions));
+        completedMissionsTextView.setText(String.valueOf(completedMissions));
 
         // Load and display completed tasks by category bar chart
         loadCategoryBarChart(user);

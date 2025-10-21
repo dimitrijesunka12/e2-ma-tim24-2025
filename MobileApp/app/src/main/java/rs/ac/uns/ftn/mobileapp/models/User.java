@@ -27,6 +27,7 @@ public class User {
     private List<UserEquipment> inventory; // Inventory - svi equipmenti koje korisnik poseduje
     private List<String> friendsIds; // Prijeatelji - njihovi id-jevi
     private String allianceId; // trenutni savez kojem pripada
+    private Integer startedSpecialMissions; // Broj započetih specijalnih misija
     private Integer completedSpecialMissions; // Broj uspešno rešenih specijalnih misija (badge)
 
     // Statistics fields (minimal - rest is calculated from database queries)
@@ -73,6 +74,7 @@ public class User {
         this.coins = 0;
         this.badgeCount = 0;
         this.inventory = new ArrayList<>();
+        this.startedSpecialMissions = 0;
         this.completedSpecialMissions = 0;
         this.activeDaysCount = 0;
         this.lastActiveDate = null;
@@ -436,6 +438,14 @@ public class User {
 
     public void setAllianceId(String allianceId) {
         this.allianceId = allianceId;
+    }
+
+    public Integer getStartedSpecialMissions() {
+        return startedSpecialMissions;
+    }
+
+    public void setStartedSpecialMissions(Integer startedSpecialMissions) {
+        this.startedSpecialMissions = startedSpecialMissions;
     }
 
     public Integer getCompletedSpecialMissions() {

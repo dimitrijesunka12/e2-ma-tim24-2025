@@ -16,6 +16,7 @@ public class AllianceMission {
     private Long endTimestamp;          // Timestamp kraja misije (2 nedelje od starta)
     private boolean isCompleted;        // Da li je misija završena (boss pobedjen)
     private boolean isActive;           // Da li je misija još uvek aktivna (nije istekao rok)
+    private boolean isFinalized;        // Da li je misija finalizovana (nagrade dodeljene)
     private int memberCount;            // Broj članova saveza u trenutku pokretanja
 
     // Konstruktor bez parametara (za Firestore)
@@ -36,6 +37,7 @@ public class AllianceMission {
         this.endTimestamp = calculateEndTimestamp(this.startTimestamp);
         this.isCompleted = false;
         this.isActive = true;
+        this.isFinalized = false;
     }
 
     /**
@@ -43,7 +45,7 @@ public class AllianceMission {
      */
     public AllianceMission(String firebaseUid, String allianceId, int bossMaxHP, int bossCurrentHP,
                           Long startTimestamp, Long endTimestamp, boolean isCompleted,
-                          boolean isActive, int memberCount) {
+                          boolean isActive, boolean isFinalized, int memberCount) {
         this.firebaseUid = firebaseUid;
         this.allianceId = allianceId;
         this.bossMaxHP = bossMaxHP;
@@ -52,6 +54,7 @@ public class AllianceMission {
         this.endTimestamp = endTimestamp;
         this.isCompleted = isCompleted;
         this.isActive = isActive;
+        this.isFinalized = isFinalized;
         this.memberCount = memberCount;
     }
 
@@ -156,6 +159,14 @@ public class AllianceMission {
 
     public void setActive(boolean active) {
         isActive = active;
+    }
+
+    public boolean isFinalized() {
+        return isFinalized;
+    }
+
+    public void setFinalized(boolean finalized) {
+        isFinalized = finalized;
     }
 
     public int getMemberCount() {

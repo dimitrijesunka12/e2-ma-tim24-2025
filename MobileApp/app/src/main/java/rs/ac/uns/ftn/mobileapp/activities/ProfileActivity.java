@@ -29,11 +29,14 @@ import java.util.HashMap;
 import java.util.Map;
 
 import rs.ac.uns.ftn.mobileapp.R;
+import rs.ac.uns.ftn.mobileapp.adapters.BadgeAdapter;
 import rs.ac.uns.ftn.mobileapp.adapters.ProfileEquipmentAdapter;
+import rs.ac.uns.ftn.mobileapp.models.Badge;
 import rs.ac.uns.ftn.mobileapp.models.Equipment;
 import rs.ac.uns.ftn.mobileapp.models.EquipmentGroup;
 import rs.ac.uns.ftn.mobileapp.models.UserEquipment;
 import rs.ac.uns.ftn.mobileapp.models.User;
+import rs.ac.uns.ftn.mobileapp.repositories.BadgeRepository;
 import rs.ac.uns.ftn.mobileapp.repositories.FirestoreUserRepository;
 import rs.ac.uns.ftn.mobileapp.utils.EquipmentFactory;
 import rs.ac.uns.ftn.mobileapp.utils.QRCodeUtils;
@@ -45,11 +48,12 @@ public class ProfileActivity extends AppCompatActivity {
     private TextView xpTextView, ppTextView, coinsTextView, badgesTextView;
     private TextView xpProgressTextView, xpPercentageTextView;
     private ProgressBar xpProgressBar;
-    private TextView noEquipmentTextView;
-    private RecyclerView equipmentRecyclerView;
+    private TextView noEquipmentTextView, noBadgesTextView;
+    private RecyclerView equipmentRecyclerView, badgesRecyclerView;
     private MaterialButton viewStatisticsButton, changePasswordButton, logoutButton;
 
     private FirestoreUserRepository firestoreUserRepository;
+    private BadgeRepository badgeRepository;
     private FirebaseAuth firebaseAuth;
 
     private static final String PREFS_NAME = "UserPrefs";
@@ -71,6 +75,7 @@ public class ProfileActivity extends AppCompatActivity {
         initializeViews();
         firebaseAuth = FirebaseAuth.getInstance();
         firestoreUserRepository = new FirestoreUserRepository();
+        badgeRepository = new BadgeRepository();
 
         setupClickListeners();
         loadUserProfile();
@@ -90,12 +95,16 @@ public class ProfileActivity extends AppCompatActivity {
         xpPercentageTextView = findViewById(R.id.xpPercentageTextView);
         xpProgressBar = findViewById(R.id.xpProgressBar);
         noEquipmentTextView = findViewById(R.id.noEquipmentTextView);
+        noBadgesTextView = findViewById(R.id.noBadgesTextView);
         equipmentRecyclerView = findViewById(R.id.equipmentRecyclerView);
+        badgesRecyclerView = findViewById(R.id.badgesRecyclerView);
         viewStatisticsButton = findViewById(R.id.viewStatisticsButton);
         changePasswordButton = findViewById(R.id.changePasswordButton);
         logoutButton = findViewById(R.id.logoutButton);
 
         equipmentRecyclerView.setLayoutManager(
+                new LinearLayoutManager(this, LinearLayoutManager.HORIZONTAL, false));
+        badgesRecyclerView.setLayoutManager(
                 new LinearLayoutManager(this, LinearLayoutManager.HORIZONTAL, false));
     }
 
@@ -181,6 +190,40 @@ public class ProfileActivity extends AppCompatActivity {
             ProfileEquipmentAdapter adapter = new ProfileEquipmentAdapter(equipmentGroups);
             equipmentRecyclerView.setAdapter(adapter);
         }
+
+        // Load badges
+        loadBadges(user.getFirebaseUid());
+    }
+
+    /**
+     * Učitava badge-eve za korisnika
+     */
+    private void loadBadges(String userId) {
+        badgeRepository.getBadgesForUser(userId, new BadgeRepository.OnBadgesFetchedListener() {
+            @Override
+            public void onSuccess(List<Badge> badges) {
+                if (badges == null || badges.isEmpty()) {
+                    noBadgesTextView.setVisibility(View.VISIBLE);
+                    badgesRecyclerView.setVisibility(View.GONE);
+                } else {
+                    noBadgesTextView.setVisibility(View.GONE);
+                    badgesRecyclerView.setVisibility(View.VISIBLE);
+
+                    // Set adapter
+                    BadgeAdapter adapter = new BadgeAdapter(badges);
+                    badgesRecyclerView.setAdapter(adapter);
+                }
+            }
+
+            @Override
+            public void onFailure(Exception e) {
+                Toast.makeText(ProfileActivity.this,
+                        "Greška pri učitavanju bedževa",
+                        Toast.LENGTH_SHORT).show();
+                noBadgesTextView.setVisibility(View.VISIBLE);
+                badgesRecyclerView.setVisibility(View.GONE);
+            }
+        });
     }
 
     /**

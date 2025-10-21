@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Outer circle (shadow) -->
+    <item>
+        <shape android:shape="oval">
+            <solid android:color="#80000000"/>
+            <size android:width="80dp" android:height="80dp"/>
+        </shape>
+    </item>
+
+    <!-- Main circle -->
+    <item android:top="2dp" android:left="2dp" android:right="2dp" android:bottom="2dp">
+        <shape android:shape="oval">
+            <gradient
+                android:type="radial"
+                android:gradientRadius="40dp"
+                android:centerColor="#FFD700"
+                android:endColor="#DAA520"
+                android:startColor="#FFF8DC"/>
+            <size android:width="76dp" android:height="76dp"/>
+        </shape>
+    </item>
+
+    <!-- Inner circle (highlight) -->
+    <item android:top="15dp" android:left="15dp" android:right="15dp" android:bottom="15dp">
+        <shape android:shape="oval">
+            <solid android:color="#40FFFFFF"/>
+        </shape>
+    </item>
+</layer-list>

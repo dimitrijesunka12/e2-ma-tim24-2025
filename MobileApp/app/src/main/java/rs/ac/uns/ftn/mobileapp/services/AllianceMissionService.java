@@ -19,6 +19,7 @@ import rs.ac.uns.ftn.mobileapp.enums.TaskDifficulty;
 import rs.ac.uns.ftn.mobileapp.enums.TaskImportance;
 import rs.ac.uns.ftn.mobileapp.enums.TaskStatus;
 import rs.ac.uns.ftn.mobileapp.models.AllianceMission;
+import rs.ac.uns.ftn.mobileapp.models.Badge;
 import rs.ac.uns.ftn.mobileapp.models.Boss;
 import rs.ac.uns.ftn.mobileapp.models.Equipment;
 import rs.ac.uns.ftn.mobileapp.models.Task;
@@ -27,6 +28,8 @@ import rs.ac.uns.ftn.mobileapp.models.User;
 import rs.ac.uns.ftn.mobileapp.models.UserMissionContribution;
 import rs.ac.uns.ftn.mobileapp.models.UserEquipment;
 import rs.ac.uns.ftn.mobileapp.repositories.AllianceMissionRepository;
+import rs.ac.uns.ftn.mobileapp.repositories.AllianceRepository;
+import rs.ac.uns.ftn.mobileapp.repositories.BadgeRepository;
 import rs.ac.uns.ftn.mobileapp.repositories.BossRepository;
 import rs.ac.uns.ftn.mobileapp.repositories.FirestoreUserRepository;
 import rs.ac.uns.ftn.mobileapp.repositories.TaskOccurrenceRepository;
@@ -50,6 +53,8 @@ public class AllianceMissionService {
     private TaskOccurrenceRepository occurrenceRepository;
     private FirestoreUserRepository userRepository;
     private BossRepository bossRepository;
+    private AllianceRepository allianceRepository;
+    private BadgeRepository badgeRepository;
     private Context context;
     private Random random;
 
@@ -57,6 +62,8 @@ public class AllianceMissionService {
         this.repository = new AllianceMissionRepository();
         this.userRepository = new FirestoreUserRepository();
         this.bossRepository = new BossRepository();
+        this.allianceRepository = new AllianceRepository();
+        this.badgeRepository = new BadgeRepository();
         this.random = new Random();
     }
 
@@ -66,6 +73,8 @@ public class AllianceMissionService {
         this.occurrenceRepository = new TaskOccurrenceRepository(context);
         this.userRepository = new FirestoreUserRepository();
         this.bossRepository = new BossRepository();
+        this.allianceRepository = new AllianceRepository();
+        this.badgeRepository = new BadgeRepository();
         this.context = context;
         this.random = new Random();
     }
@@ -165,19 +174,22 @@ public class AllianceMissionService {
         repository.getActiveMissionForAlliance(allianceId, new AllianceMissionRepository.OnMissionFetchedListener() {
             @Override
             public void onSuccess(AllianceMission mission) {
-                // Proveri da li je misija istekla
-                if (mission != null && mission.hasExpired() && mission.isActive()) {
-                    // Deaktiviraj misiju
-                    deactivateMission(mission.getFirebaseUid(), new AllianceMissionRepository.OnMissionUpdatedListener() {
+                // Proveri da li je misija istekla i treba da se finalizuje
+                if (mission != null && mission.hasExpired() && mission.isActive() && !mission.isFinalized()) {
+                    // Finalizuj misiju (obračunaj bonuse i dodeli nagrade)
+                    Log.d(TAG, "Mission expired - automatically finalizing mission: " + mission.getFirebaseUid());
+                    finalizeMission(mission.getFirebaseUid(), new OnMissionFinalizedListener() {
                         @Override
-                        public void onSuccess() {
-                            mission.setActive(false);
-                            listener.onSuccess(mission);
+                        public void onSuccess(AllianceMission finalizedMission) {
+                            Log.d(TAG, "Mission automatically finalized - Boss defeated: " + finalizedMission.isCompleted());
+                            listener.onSuccess(finalizedMission);
                         }
 
                         @Override
                         public void onFailure(Exception e) {
-                            listener.onFailure(e);
+                            Log.e(TAG, "Failed to finalize mission automatically", e);
+                            // Ako finalizacija ne uspe, samo vrati originalnu misiju
+                            listener.onSuccess(mission);
                         }
                     });
                 } else {
@@ -334,10 +346,27 @@ public class AllianceMissionService {
             repository.createContribution(contribution, new AllianceMissionRepository.OnContributionCreatedListener() {
                 @Override
                 public void onSuccess(String contributionId) {
-                    createdCount[0]++;
-                    if (createdCount[0] == totalMembers) {
-                        listener.onSuccess();
-                    }
+                    // Inkrementira broj započetih specijalnih misija za korisnika
+                    userRepository.incrementStartedSpecialMissions(memberId, new FirestoreUserRepository.OnUserUpdatedListener() {
+                        @Override
+                        public void onSuccess() {
+                            Log.d(TAG, "User " + memberId + " started special missions count incremented");
+                            createdCount[0]++;
+                            if (createdCount[0] == totalMembers) {
+                                listener.onSuccess();
+                            }
+                        }
+
+                        @Override
+                        public void onFailure(Exception e) {
+                            Log.e(TAG, "Failed to increment started missions for user " + memberId, e);
+                            // Ne blokiraj kreiranje misije ako ažuriranje broja ne uspe
+                            createdCount[0]++;
+                            if (createdCount[0] == totalMembers) {
+                                listener.onSuccess();
+                            }
+                        }
+                    });
                 }
 
                 @Override
@@ -582,7 +611,8 @@ public class AllianceMissionService {
      * Deaktivira misiju i vraća finalni rezultat
      */
     private void deactivateMissionAndComplete(String missionId, AllianceMission mission, OnMissionFinalizedListener listener) {
-        repository.deactivateMission(missionId, new AllianceMissionRepository.OnMissionUpdatedListener() {
+        // Koristi finalizeMission() umesto deactivateMission() da postavi i isFinalized flag
+        repository.finalizeMission(missionId, new AllianceMissionRepository.OnMissionUpdatedListener() {
             @Override
             public void onSuccess() {
                 // Dohvati ažuriranu misiju sa finalnim HP
@@ -590,6 +620,9 @@ public class AllianceMissionService {
                     @Override
                     public void onSuccess(AllianceMission finalMission) {
                         Log.d(TAG, "Mission finalized - Boss HP: " + finalMission.getBossCurrentHP() + "/" + finalMission.getBossMaxHP());
+
+                        // Ažuriraj alliance.isMissionActive = false u Firebase
+                        updateAllianceMissionStatus(finalMission.getAllianceId(), false);
 
                         // Dodeli nagrade ako je boss pobedjen
                         if (finalMission.isCompleted()) {
@@ -629,6 +662,23 @@ public class AllianceMissionService {
     }
 
     /**
+     * Ažurira status misije u Alliance dokumentu
+     */
+    private void updateAllianceMissionStatus(String allianceId, boolean isMissionActive) {
+        allianceRepository.updateMissionStatus(allianceId, isMissionActive, new AllianceRepository.OnAllianceUpdatedListener() {
+            @Override
+            public void onSuccess() {
+                Log.d(TAG, "Alliance mission status updated to: " + isMissionActive);
+            }
+
+            @Override
+            public void onFailure(Exception e) {
+                Log.e(TAG, "Failed to update alliance mission status", e);
+            }
+        });
+    }
+
+    /**
      * Distribuira nagrade svim članovima saveza nakon uspešne misije
      * Nagrade:
      * - 1 random napitak
@@ -650,7 +700,7 @@ public class AllianceMissionService {
                 }
 
                 for (UserMissionContribution contribution : contributions) {
-                    distributeRewardToUser(contribution.getUserId(), new OnUserRewardDistributedListener() {
+                    distributeRewardToUser(contribution, mission.getFirebaseUid(), new OnUserRewardDistributedListener() {
                         @Override
                         public void onSuccess() {
                             processedUsers[0]++;
@@ -680,8 +730,17 @@ public class AllianceMissionService {
 
     /**
      * Distribuira nagrade pojedinačnom korisniku
+     *
+     * @param contribution UserMissionContribution sa podacima o doprinosu korisnika
+     * @param missionId ID specijalne misije
+     * @param listener Callback listener
      */
-    private void distributeRewardToUser(String userId, OnUserRewardDistributedListener listener) {
+    private void distributeRewardToUser(UserMissionContribution contribution, String missionId, OnUserRewardDistributedListener listener) {
+        String userId = contribution.getUserId();
+
+        // Izračunaj ukupan broj specijalnih zadataka
+        int totalTasksCompleted = calculateTotalTasksFromContribution(contribution);
+
         // Dohvati korisnika
         userRepository.getUserByFirebaseUid(userId, new FirestoreUserRepository.OnUserFetchedListener() {
             @Override
@@ -717,7 +776,7 @@ public class AllianceMissionService {
                     public void onSuccess(Boss currentBoss) {
                         // Kalkuliši coins za naredni level
                         int nextBossLevel = currentBoss.getLevel() + 1;
-                        int nextBossCoins = calculateNextBossCoins(currentBoss.getBaseCoins(), currentBoss.getLevel());
+                        int nextBossCoins = calculateNextBossCoins(currentBoss.getBaseCoins(),nextBossLevel);
                         int rewardCoins = nextBossCoins / 2; // 50% od narednog boss-a
 
                         // Dodaj coins
@@ -736,8 +795,23 @@ public class AllianceMissionService {
                                 new FirestoreUserRepository.OnUserUpdatedListener() {
                                     @Override
                                     public void onSuccess() {
-                                        Log.d(TAG, "User " + userId + " received rewards: " + rewards.size() + " items, " + rewardCoins + " coins, badge: " + user.getCompletedSpecialMissions());
-                                        listener.onSuccess();
+                                        Log.d(TAG, "User " + userId + " received rewards: " + rewards.size() + " items, " + rewardCoins + " coins, completedMissions: " + user.getCompletedSpecialMissions());
+
+                                        // Kreiraj Badge sa brojem rešenih specijalnih zadataka
+                                        Badge badge = new Badge(userId, missionId, totalTasksCompleted);
+                                        badgeRepository.createBadge(badge, new BadgeRepository.OnBadgeCreatedListener() {
+                                            @Override
+                                            public void onSuccess(String badgeId) {
+                                                Log.d(TAG, "Badge created for user " + userId + ": " + totalTasksCompleted + " tasks completed");
+                                                listener.onSuccess();
+                                            }
+
+                                            @Override
+                                            public void onFailure(Exception e) {
+                                                Log.e(TAG, "Failed to create badge, but user rewards were saved", e);
+                                                listener.onSuccess(); // Nagrade su sačuvane, badge nije kritičan
+                                            }
+                                        });
                                     }
 
                                     @Override
@@ -766,7 +840,21 @@ public class AllianceMissionService {
                                 new FirestoreUserRepository.OnUserUpdatedListener() {
                                     @Override
                                     public void onSuccess() {
-                                        listener.onSuccess();
+                                        // Kreiraj Badge sa brojem rešenih specijalnih zadataka
+                                        Badge badge = new Badge(userId, missionId, totalTasksCompleted);
+                                        badgeRepository.createBadge(badge, new BadgeRepository.OnBadgeCreatedListener() {
+                                            @Override
+                                            public void onSuccess(String badgeId) {
+                                                Log.d(TAG, "Badge created for user " + userId + ": " + totalTasksCompleted + " tasks completed (fallback)");
+                                                listener.onSuccess();
+                                            }
+
+                                            @Override
+                                            public void onFailure(Exception e) {
+                                                Log.e(TAG, "Failed to create badge, but user rewards were saved (fallback)", e);
+                                                listener.onSuccess(); // Nagrade su sačuvane, badge nije kritičan
+                                            }
+                                        });
                                     }
 
                                     @Override
@@ -900,5 +988,42 @@ public class AllianceMissionService {
     private interface OnContributionsCreatedListener {
         void onSuccess();
         void onFailure(Exception e);
+    }
+
+    // ============ HELPER METODE ============
+
+    /**
+     * Računa ukupan broj specijalnih zadataka iz UserMissionContribution
+     *
+     * @param contribution User's contribution to the mission
+     * @return Total number of special tasks completed (max 46)
+     */
+    private int calculateTotalTasksFromContribution(UserMissionContribution contribution) {
+        int total = 0;
+
+        // Kupovina (max 5)
+        total += contribution.getShopPurchases();
+
+        // Boss udarci (max 10)
+        total += contribution.getBossHits();
+
+        // Laki zadaci (max 10)
+        total += contribution.getEasyTasksCompleted();
+
+        // Teški zadaci (max 6)
+        total += contribution.getHardTasksCompleted();
+
+        // Bez nerešenih zadataka (1 ili 0)
+        if (contribution.isHasNoUnresolvedTasks()) {
+            total += 1;
+        }
+
+        // Poruke (max 14 dana)
+        if (contribution.getDaysWithMessages() != null) {
+            total += contribution.getDaysWithMessages().size();
+        }
+
+        Log.d(TAG, "User " + contribution.getUserId() + " completed " + total + " special tasks");
+        return total;
     }
 }
