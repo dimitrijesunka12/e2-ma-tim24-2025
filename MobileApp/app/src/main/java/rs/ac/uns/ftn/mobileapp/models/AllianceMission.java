@@ -14,6 +14,7 @@ public class AllianceMission {
     private int bossCurrentHP;          // Trenutni HP bossa
     private Long startTimestamp;        // Timestamp početka misije
     private Long endTimestamp;          // Timestamp kraja misije (2 nedelje od starta)
+    private Long bossDefeatedAt;        // Timestamp kada je boss poražen (null ako nije)
     private boolean isCompleted;        // Da li je misija završena (boss pobedjen)
     private boolean isActive;           // Da li je misija još uvek aktivna (nije istekao rok)
     private boolean isFinalized;        // Da li je misija finalizovana (nagrade dodeljene)
@@ -44,7 +45,7 @@ public class AllianceMission {
      * Konstruktor sa svim parametrima (za rekonstrukciju iz Firestore)
      */
     public AllianceMission(String firebaseUid, String allianceId, int bossMaxHP, int bossCurrentHP,
-                          Long startTimestamp, Long endTimestamp, boolean isCompleted,
+                          Long startTimestamp, Long endTimestamp, Long bossDefeatedAt, boolean isCompleted,
                           boolean isActive, boolean isFinalized, int memberCount) {
         this.firebaseUid = firebaseUid;
         this.allianceId = allianceId;
@@ -52,6 +53,7 @@ public class AllianceMission {
         this.bossCurrentHP = bossCurrentHP;
         this.startTimestamp = startTimestamp;
         this.endTimestamp = endTimestamp;
+        this.bossDefeatedAt = bossDefeatedAt;
         this.isCompleted = isCompleted;
         this.isActive = isActive;
         this.isFinalized = isFinalized;
@@ -82,8 +84,9 @@ public class AllianceMission {
      */
     public boolean dealDamage(int damage) {
         this.bossCurrentHP = Math.max(0, this.bossCurrentHP - damage);
-        if (this.bossCurrentHP == 0) {
+        if (this.bossCurrentHP == 0 && !this.isCompleted) {
             this.isCompleted = true;
+            this.bossDefeatedAt = System.currentTimeMillis();
             return true;
         }
         return false;
@@ -143,6 +146,14 @@ public class AllianceMission {
 
     public void setEndTimestamp(Long endTimestamp) {
         this.endTimestamp = endTimestamp;
+    }
+
+    public Long getBossDefeatedAt() {
+        return bossDefeatedAt;
+    }
+
+    public void setBossDefeatedAt(Long bossDefeatedAt) {
+        this.bossDefeatedAt = bossDefeatedAt;
     }
 
     public boolean isCompleted() {

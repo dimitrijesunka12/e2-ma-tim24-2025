@@ -21,11 +21,14 @@ import java.util.List;
 
 import rs.ac.uns.ftn.mobileapp.R;
 import rs.ac.uns.ftn.mobileapp.adapters.AllianceMemberAdapter;
+import rs.ac.uns.ftn.mobileapp.dialogs.MissionRewardDialog;
 import rs.ac.uns.ftn.mobileapp.models.Alliance;
 import rs.ac.uns.ftn.mobileapp.models.AllianceMission;
+import rs.ac.uns.ftn.mobileapp.models.MissionReward;
 import rs.ac.uns.ftn.mobileapp.models.User;
 import rs.ac.uns.ftn.mobileapp.repositories.AllianceRepository;
 import rs.ac.uns.ftn.mobileapp.repositories.FirestoreUserRepository;
+import rs.ac.uns.ftn.mobileapp.repositories.MissionRewardRepository;
 import rs.ac.uns.ftn.mobileapp.services.AllianceMissionService;
 
 public class AllianceActivity extends AppCompatActivity {
@@ -41,6 +44,7 @@ public class AllianceActivity extends AppCompatActivity {
     private AllianceRepository allianceRepository;
     private FirestoreUserRepository userRepository;
     private AllianceMissionService missionService;
+    private MissionRewardRepository rewardRepository;
     private AllianceMemberAdapter memberAdapter;
 
     private String currentUserId;
@@ -57,6 +61,7 @@ public class AllianceActivity extends AppCompatActivity {
         allianceRepository = new AllianceRepository();
         userRepository = new FirestoreUserRepository();
         missionService = new AllianceMissionService(this);
+        rewardRepository = new MissionRewardRepository();
 
         // Get current user
         FirebaseUser firebaseUser = FirebaseAuth.getInstance().getCurrentUser();
@@ -71,6 +76,63 @@ public class AllianceActivity extends AppCompatActivity {
         initViews();
         setupRecyclerView();
         loadCurrentUserAndAlliance();
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        // Proveri rewards svaki put kada se activity vrati u fokus
+        checkForUnclaimedRewards();
+    }
+
+    /**
+     * Proverava da li korisnik ima nepokupljene nagrade iz završene misije
+     */
+    private void checkForUnclaimedRewards() {
+        Log.d(TAG, "checkForUnclaimedRewards called for userId: " + currentUserId);
+        rewardRepository.getUnclaimedRewardForUser(currentUserId, new MissionRewardRepository.OnRewardFetchedListener() {
+            @Override
+            public void onSuccess(MissionReward reward) {
+                Log.d(TAG, "Reward fetch success - reward is " + (reward != null ? "NOT NULL" : "NULL"));
+                if (reward != null) {
+                    Log.d(TAG, "Showing reward dialog for missionId: " + reward.getMissionId());
+                    // Prikaži popup sa nagradama
+                    showRewardDialog(reward);
+                } else {
+                    Log.d(TAG, "No unclaimed rewards found for user");
+                }
+            }
+
+            @Override
+            public void onFailure(Exception e) {
+                Log.e(TAG, "Failed to check for unclaimed rewards", e);
+            }
+        });
+    }
+
+    /**
+     * Prikazuje dialog sa nagradama iz završene misije
+     */
+    private void showRewardDialog(MissionReward reward) {
+        MissionRewardDialog dialog = new MissionRewardDialog(this, reward, new MissionRewardDialog.OnRewardClaimedListener() {
+            @Override
+            public void onClaimed() {
+                // Obriši reward iz Firestore nakon što korisnik pokupi nagrade
+                rewardRepository.deleteReward(reward.getUserId(), reward.getMissionId(), new MissionRewardRepository.OnRewardDeletedListener() {
+                    @Override
+                    public void onSuccess() {
+                        Log.d(TAG, "Reward deleted after being claimed");
+                        Toast.makeText(AllianceActivity.this, "Nagrade pokupljene!", Toast.LENGTH_SHORT).show();
+                    }
+
+                    @Override
+                    public void onFailure(Exception e) {
+                        Log.e(TAG, "Failed to delete reward", e);
+                    }
+                });
+            }
+        });
+        dialog.show();
     }
 
     private void initViews() {

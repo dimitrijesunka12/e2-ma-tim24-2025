@@ -82,8 +82,10 @@ public class AllianceMissionRepository {
         missionData.put("bossCurrentHP", mission.getBossCurrentHP());
         missionData.put("startTimestamp", mission.getStartTimestamp());
         missionData.put("endTimestamp", mission.getEndTimestamp());
+        missionData.put("bossDefeatedAt", mission.getBossDefeatedAt());
         missionData.put("isCompleted", mission.isCompleted());
         missionData.put("isActive", mission.isActive());
+        missionData.put("isFinalized", mission.isFinalized());
         missionData.put("memberCount", mission.getMemberCount());
 
         db.collection(COLLECTION_MISSIONS)
@@ -160,6 +162,7 @@ public class AllianceMissionRepository {
                         updates.put("bossCurrentHP", mission.getBossCurrentHP());
                         if (isBossDefeated) {
                             updates.put("isCompleted", true);
+                            updates.put("bossDefeatedAt", mission.getBossDefeatedAt());
                         }
 
                         db.collection(COLLECTION_MISSIONS)
@@ -167,6 +170,9 @@ public class AllianceMissionRepository {
                                 .update(updates)
                                 .addOnSuccessListener(aVoid -> {
                                     Log.d(TAG, "Dealt " + damage + " damage to boss. Remaining HP: " + mission.getBossCurrentHP());
+                                    if (isBossDefeated) {
+                                        Log.d(TAG, "Boss defeated! Mission should be finalized.");
+                                    }
                                     listener.onSuccess();
                                 })
                                 .addOnFailureListener(e -> {
@@ -340,8 +346,14 @@ public class AllianceMissionRepository {
         mission.setBossCurrentHP(snapshot.getLong("bossCurrentHP").intValue());
         mission.setStartTimestamp(snapshot.getLong("startTimestamp"));
         mission.setEndTimestamp(snapshot.getLong("endTimestamp"));
+        mission.setBossDefeatedAt(snapshot.getLong("bossDefeatedAt"));
         mission.setCompleted(snapshot.getBoolean("isCompleted"));
         mission.setActive(snapshot.getBoolean("isActive"));
+
+        // isFinalized može biti null ako je stara misija
+        Boolean isFinalized = snapshot.getBoolean("isFinalized");
+        mission.setFinalized(isFinalized != null ? isFinalized : false);
+
         mission.setMemberCount(snapshot.getLong("memberCount").intValue());
         return mission;
     }

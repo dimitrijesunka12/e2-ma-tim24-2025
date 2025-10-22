@@ -7,7 +7,8 @@ package rs.ac.uns.ftn.mobileapp.models;
  * Svaka završena misija = jedan Badge
  * Broj zadataka određuje tip bedža (bronza/srebro/zlato)
  */
-public class Badge {
+public class
+Badge {
     private String firebaseUid;              // Firebase document ID
     private String userId;                   // Firebase UID korisnika
     private String missionId;                // ID specijalne misije

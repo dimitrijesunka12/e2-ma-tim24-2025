@@ -199,9 +199,11 @@ public class ProfileActivity extends AppCompatActivity {
      * Učitava badge-eve za korisnika
      */
     private void loadBadges(String userId) {
+        android.util.Log.d("ProfileActivity", "Loading badges for user: " + userId);
         badgeRepository.getBadgesForUser(userId, new BadgeRepository.OnBadgesFetchedListener() {
             @Override
             public void onSuccess(List<Badge> badges) {
+                android.util.Log.d("ProfileActivity", "Badges loaded: " + (badges != null ? badges.size() : "null"));
                 if (badges == null || badges.isEmpty()) {
                     noBadgesTextView.setVisibility(View.VISIBLE);
                     badgesRecyclerView.setVisibility(View.GONE);
@@ -212,13 +214,15 @@ public class ProfileActivity extends AppCompatActivity {
                     // Set adapter
                     BadgeAdapter adapter = new BadgeAdapter(badges);
                     badgesRecyclerView.setAdapter(adapter);
+                    android.util.Log.d("ProfileActivity", "Badge adapter set with " + badges.size() + " badges");
                 }
             }
 
             @Override
             public void onFailure(Exception e) {
+                android.util.Log.e("ProfileActivity", "Failed to load badges", e);
                 Toast.makeText(ProfileActivity.this,
-                        "Greška pri učitavanju bedževa",
+                        "Greška pri učitavanju bedževa: " + e.getMessage(),
                         Toast.LENGTH_SHORT).show();
                 noBadgesTextView.setVisibility(View.VISIBLE);
                 badgesRecyclerView.setVisibility(View.GONE);

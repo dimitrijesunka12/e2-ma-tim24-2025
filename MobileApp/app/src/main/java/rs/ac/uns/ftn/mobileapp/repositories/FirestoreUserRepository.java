@@ -524,4 +524,44 @@ public class FirestoreUserRepository {
             }
         });
     }
+
+    /**
+     * Ažurira badgeCount za korisnika (broj bedževa koji se prikazuje u profilu)
+     */
+    public void incrementBadgeCount(String firebaseUid, OnUserUpdatedListener listener) {
+        getUserByFirebaseUid(firebaseUid, new OnUserFetchedListener() {
+            @Override
+            public void onSuccess(User user) {
+                int currentCount = user.getBadgeCount();
+                int newCount = currentCount + 1;
+
+                Map<String, Object> updates = new HashMap<>();
+                updates.put("badgeCount", newCount);
+
+                db.collection(COLLECTION_USERS)
+                        .document(firebaseUid)
+                        .update(updates)
+                        .addOnSuccessListener(aVoid -> {
+                            Log.d(TAG, "User badgeCount updated: " + newCount);
+                            if (listener != null) {
+                                listener.onSuccess();
+                            }
+                        })
+                        .addOnFailureListener(e -> {
+                            Log.e(TAG, "Error updating badgeCount", e);
+                            if (listener != null) {
+                                listener.onFailure(e);
+                            }
+                        });
+            }
+
+            @Override
+            public void onFailure(Exception e) {
+                Log.e(TAG, "Error fetching user for badgeCount update", e);
+                if (listener != null) {
+                    listener.onFailure(e);
+                }
+            }
+        });
+    }
 }
